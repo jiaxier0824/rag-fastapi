@@ -59,24 +59,33 @@ def _source_names(documents: list[Document]) -> list[str]:
 def _citations(documents: list[Document]) -> list[dict[str, object]]:
     """把最终上下文整理成引用：文件名、页码范围、相关度分数和一小段摘录。
 
-    同一文件的多个切片合并为一条引用，页码取并集范围，分数取最高值。
-    摘录去掉上下文标题行和页标记，只保留正文开头，方便用户核对。
+    每个上下文窗口单独成为一条引用，只有“同一文件且页码范围相同”时才合并（分数取最高）。
+    联调发现：若把同一文件的多个窗口合成一条，页码会变成“第 1-25 页”这种没有意义的范围。
+    摘录去掉上下文标题、文档标题行和页标记，只保留正文开头，方便用户核对。
     """
-    merged: dict[str, dict[str, object]] = {}
+    merged: dict[tuple, dict[str, object]] = {}
     for document in documents:
         meta = document.metadata
         filename = meta.get("source")
         if not filename:
             continue
+        key = (filename, meta.get("page_start"), meta.get("page_end"))
         body = "\n".join(
             line for line in document.page_content.splitlines()
-            if line.strip() and not line.startswith("[") and not re.match(r"^#+\s*Page\s+\d+", line, re.I)
+            if line.strip()
+            and not line.startswith(("[", "# "))
+            and not re.match(r"^#+\s*Page\s+\d+", line, re.I)
         )
-        citation = merged.setdefault(filename, {"filename": filename, "excerpt": body[:settings.citation_excerpt_chars]})
-        for key, pick in (("page_start", min), ("page_end", max), ("relevance_score", max)):
-            value = meta.get(key)
-            if isinstance(value, (int, float)):
-                citation[key] = pick(citation[key], value) if key in citation else value
+        citation = merged.get(key)
+        if citation is None:
+            citation = {"filename": filename, "excerpt": body[:settings.citation_excerpt_chars]}
+            for field in ("page_start", "page_end"):
+                if isinstance(meta.get(field), int):
+                    citation[field] = meta[field]
+            merged[key] = citation
+        score = meta.get("relevance_score")
+        if isinstance(score, (int, float)):
+            citation["relevance_score"] = max(score, citation.get("relevance_score", score))
     return list(merged.values())
 
 

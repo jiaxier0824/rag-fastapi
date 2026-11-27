@@ -53,17 +53,20 @@ def test_merged_window_extends_page_end():
     assert _window_metadata({"source": "a.md"}, window) == {"source": "a.md"}
 
 
-def test_citations_merge_chunks_of_the_same_file():
+def test_citations_keep_each_window_separately_and_merge_only_identical_ranges():
     documents = [
-        Document(page_content="[C W | T]\n## Page 3\n\nFirst part", metadata={"source": "a.md", "page_start": 3, "page_end": 3, "relevance_score": 0.4}),
+        Document(page_content="[C W | T]\n# Title\n## Page 3\n\nFirst part", metadata={"source": "a.md", "page_start": 3, "page_end": 3, "relevance_score": 0.4}),
         Document(page_content="Second part", metadata={"source": "a.md", "page_start": 5, "page_end": 6, "relevance_score": 0.9}),
+        Document(page_content="Again page 3", metadata={"source": "a.md", "page_start": 3, "page_end": 3, "relevance_score": 0.7}),
         Document(page_content="Other", metadata={"source": "b.md"}),
     ]
     citations = _citations(documents)
-    assert citations[0] == {
-        "filename": "a.md", "excerpt": "First part", "page_start": 3, "page_end": 6, "relevance_score": 0.9,
-    }
-    assert citations[1] == {"filename": "b.md", "excerpt": "Other"}
+    # 同一文件不同页码分开列出，不会变成“第 3-6 页”；页码相同的合并，分数取最高。
+    assert citations == [
+        {"filename": "a.md", "excerpt": "First part", "page_start": 3, "page_end": 3, "relevance_score": 0.7},
+        {"filename": "a.md", "excerpt": "Second part", "page_start": 5, "page_end": 6, "relevance_score": 0.9},
+        {"filename": "b.md", "excerpt": "Other"},
+    ]
 
 
 def test_low_relevance_uses_highest_score(monkeypatch):
