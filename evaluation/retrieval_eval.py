@@ -27,7 +27,7 @@ from pathlib import Path
 from statistics import mean
 
 from config.settings import settings
-from dependencies import get_rag_service
+from dependencies import get_embedding_model, get_rag_service
 
 
 EVAL_DIR = Path(__file__).parent
@@ -71,6 +71,19 @@ def load_query_cache(rag_service, cases: list[dict]) -> dict[str, str]:
             json.dumps(cache, ensure_ascii=False, indent=2), encoding="utf-8"
         )
     return cache
+
+
+def cache_query_embeddings(embedding) -> None:
+    """同一检索词在各配置下的问题向量完全相同，只请求一次，避免重复跨境调用。"""
+    original = embedding.embed_query
+    cache: dict[str, list[float]] = {}
+
+    def cached_embed_query(text: str) -> list[float]:
+        if text not in cache:
+            cache[text] = original(text)
+        return cache[text]
+
+    object.__setattr__(embedding, "embed_query", cached_embed_query)
 
 
 def apply_config(rag_service, config: dict) -> None:
@@ -148,6 +161,7 @@ def main() -> None:
 
     logging.disable(logging.WARNING)
     rerank_available = bool(settings.dashscope_workspace_id) and bool(settings.dashscope_api_key)
+    cache_query_embeddings(get_embedding_model())
     rag_service = get_rag_service()
     cases = load_cases()
     queries = load_query_cache(rag_service, cases)
@@ -158,6 +172,8 @@ def main() -> None:
         "settings": {
             "chunk_size": settings.chunk_size,
             "chunk_overlap": settings.chunk_overlap,
+            "chunk_context_header": settings.chunk_context_header,
+            "chroma_collection_name": settings.chroma_collection_name,
             "retrieval_top_k": settings.retrieval_top_k,
             "retrieval_candidate_top_k": settings.retrieval_candidate_top_k,
             "retrieval_vector_top_k": settings.retrieval_vector_top_k,

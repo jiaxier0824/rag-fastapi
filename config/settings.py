@@ -17,7 +17,9 @@ class Settings(BaseSettings):
     upload_dir: str = "./uploads"
 
     # Chroma向量数据库配置
-    chroma_collection_name: str = "rag"
+    # rag_ctx_v1：切片带上下文标题的索引；旧的 "rag" collection 保留用于回退对照。
+    # 切换到新 collection 后需先运行 rebuild_index.py，从 uploads 原文重建切片。
+    chroma_collection_name: str = "rag_ctx_v1"
     chroma_persist_dir: str = "./chroma_db"
 
     # 聊天历史文件配置
@@ -26,6 +28,8 @@ class Settings(BaseSettings):
     # 文本切分配置
     chunk_size: int = 1000
     chunk_overlap: int = 100
+    # 在每个切片正文前加“课程 周次 | 标题”上下文标题（contextual chunk header）。
+    chunk_context_header: bool = True
     separators: list[str] = Field(
         default_factory=lambda: [
             "\n\n",

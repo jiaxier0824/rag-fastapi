@@ -6,7 +6,7 @@ from langchain_core.documents import Document
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 
 from config.settings import settings
-from knowledge_base import KnowledgeBaseService
+from knowledge_base import KnowledgeBaseService, build_chunk_header
 from stores.vector_store import VectorStoreService
 
 
@@ -85,6 +85,39 @@ def test_new_chunks_store_their_order_in_metadata():
 
     knowledge_base = KnowledgeBaseService(RecordingVectorStore())
     assert len(knowledge_base.add_texts("unique " * 300, "course.md")) >= 2
+
+
+def test_chunk_header_names_course_week_and_title():
+    assert (
+        build_chunk_header("DECO6500_Week07_What_The_Evidence_Can_Tell_You.md")
+        == "[DECO6500 Week07 | What The Evidence Can Tell You]"
+    )
+    assert build_chunk_header("my_notes.md") == "[my notes]"
+
+
+def test_chunks_get_context_header_without_changing_chunk_count(monkeypatch):
+    recorded = {}
+
+    class RecordingVectorStore:
+        def add_texts(self, texts, metadatas):
+            recorded["texts"] = texts
+            return [f"id-{index}" for index in range(len(texts))]
+
+    data = "unique " * 300
+    knowledge_base = KnowledgeBaseService(RecordingVectorStore())
+    plain_count = len(knowledge_base.split_text(data))
+
+    monkeypatch.setattr(settings, "chunk_context_header", True)
+    ids = knowledge_base.add_texts(data, "INFS7410_Week03_Lexical_Retrieval.md")
+
+    assert len(ids) == plain_count
+    assert all(
+        text.startswith("[INFS7410 Week03 | Lexical Retrieval]\n") for text in recorded["texts"]
+    )
+
+    monkeypatch.setattr(settings, "chunk_context_header", False)
+    knowledge_base.add_texts(data, "INFS7410_Week03_Lexical_Retrieval.md")
+    assert not recorded["texts"][0].startswith("[")
 
 
 def test_bm25_tokenizer_removes_english_stopwords_but_keeps_search_terms():
