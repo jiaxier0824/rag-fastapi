@@ -1,0 +1,695 @@
+[
+  {
+    "id": "infs7410_weekly_quizzes",
+    "question": "INFS7410 的 Weekly quizzes 最终如何计分？",
+    "expected_sources": [
+      "INFS7410_Course_Profile_Assessment.md"
+    ],
+    "expected_keywords": [
+      "13",
+      "10"
+    ]
+  },
+  {
+    "id": "infs7410_project_part1_deadline",
+    "question": "INFS7410 Project Part 1 的权重和截止时间是什么？",
+    "expected_sources": [
+      "INFS7410_Course_Profile_Assessment.md"
+    ],
+    "expected_keywords": [
+      "10",
+      [
+        "4/09/2026",
+        "2026 年 9 月 4 日",
+        "2026年9月4日"
+      ]
+    ]
+  },
+  {
+    "id": "infs7410_lexical_retrieval",
+    "question": "INFS7410 Week 3 把哪种方法称为 lexical retrieval 的 workhorse？",
+    "expected_sources": [
+      "INFS7410_Week03_Traditional_Lexical_Retrieval.md"
+    ],
+    "expected_keywords": [
+      "BM25"
+    ]
+  },
+  {
+    "id": "infs7410_offline_metrics",
+    "question": "INFS7410 离线检索评测课件列举了哪些基础的准确、覆盖与排序指标？",
+    "expected_sources": [
+      "INFS7410_Week02_Offline_Evaluation.md"
+    ],
+    "expected_keywords": [
+      "Precision",
+      "Recall",
+      "MRR"
+    ]
+  },
+  {
+    "id": "infs7410_learned_sparse",
+    "question": "INFS7410 Week 6 哪个 learned sparse 模型被专门拿来与 TILDE 比较？",
+    "expected_sources": [
+      "INFS7410_Week06_Learned_Sparse_Retrieval.md"
+    ],
+    "expected_keywords": [
+      "Splade"
+    ]
+  },
+  {
+    "id": "infs7203_code_interview",
+    "question": "INFS7203 的 Project Presentation and Code Interview 占多少分、每名学生的时长是多少？",
+    "expected_sources": [
+      "INFS7203_Course_Profile_Assessment.md"
+    ],
+    "expected_keywords": [
+      "15",
+      "8"
+    ]
+  },
+  {
+    "id": "infs7203_classification",
+    "question": "INFS7203 为什么将分类任务归为监督学习？",
+    "expected_sources": [
+      "INFS7203_Week02_Introduction_To_Classification.md"
+    ],
+    "expected_keywords": [
+      [
+        "label",
+        "标签"
+      ]
+    ]
+  },
+  {
+    "id": "infs7203_decision_tree_random_forest",
+    "question": "INFS7203 Week 3 主要介绍了哪两种分类模型？",
+    "expected_sources": [
+      "INFS7203_Week03_Decision_Tree_And_Random_Forest.md"
+    ],
+    "expected_keywords": [
+      [
+        "Decision Tree",
+        "决策树"
+      ],
+      [
+        "Random Forest",
+        "随机森林"
+      ]
+    ]
+  },
+  {
+    "id": "infs7203_dbscan_parameters",
+    "question": "INFS7203 的 DBSCAN 用哪两个参数控制邻域大小和密度门槛？它们各表示什么？",
+    "expected_sources": [
+      "INFS7203_Week06_DBSCAN_And_Hierarchical_Clustering.md"
+    ],
+    "expected_keywords": [
+      "Eps",
+      "MinPts"
+    ]
+  },
+  {
+    "id": "deco6500_a2",
+    "question": "DECO6500 的 A2 如何组织，成绩权重是多少？",
+    "expected_sources": [
+      "DECO6500_Course_Profile_Assessment.md"
+    ],
+    "expected_keywords": [
+      [
+        "小组",
+        "团队",
+        "team"
+      ],
+      "40"
+    ]
+  },
+  {
+    "id": "deco6500_feedback_loops",
+    "question": "DECO6500 中 reinforcing loop 和 balancing loop 分别会产生什么效果？",
+    "expected_sources": [
+      "DECO6500_Week02_Structure_To_Behaviour_Feedback_Loops.md"
+    ],
+    "expected_keywords": [
+      [
+        "放大",
+        "增强",
+        "amplify"
+      ],
+      [
+        "稳定",
+        "抵消",
+        "stability"
+      ]
+    ]
+  },
+  {
+    "id": "reit6811_exam_hurdle",
+    "question": "REIT6811 想通过课程，期末考试至少需要多少分？",
+    "expected_sources": [
+      "REIT6811_Course_Profile_Assessment.md"
+    ],
+    "expected_keywords": [
+      "40"
+    ]
+  },
+  {
+    "id": "reit6811_referencing_tools",
+    "question": "REIT6811 的 literature review 与 referencing 材料建议使用哪些文献管理软件？",
+    "expected_sources": [
+      "REIT6811_Week03_Literature_Review_And_Referencing.md"
+    ],
+    "expected_keywords": [
+      "Mendeley",
+      "Zotero"
+    ]
+  },
+  {
+    "id": "reit6811_human_research",
+    "question": "REIT6811 指出技术研究如果不接触实际使用者，可能产生哪些问题？",
+    "expected_sources": [
+      "REIT6811_Lecture08_Research_With_Humans.md"
+    ],
+    "expected_keywords": [
+      [
+        "不存在的问题",
+        "不真实的问题",
+        "problem that doesn't exist"
+      ],
+      [
+        "不可用",
+        "难用",
+        "usability",
+        "usable"
+      ]
+    ]
+  },
+  {
+    "id": "reit6811_academic_integrity",
+    "question": "REIT6811 材料中的 academic integrity 六项核心价值有哪些？请至少说出两项。",
+    "expected_sources": [
+      "REIT6811_Week02_Academic_Research_Integrity.md"
+    ],
+    "expected_keywords": [
+      [
+        "诚实",
+        "honesty"
+      ],
+      [
+        "信任",
+        "trust"
+      ]
+    ]
+  },
+  {
+    "id": "deco6500_week01_three_moves",
+    "question": "DECO6500 第 1 周介绍的 A1、A2、A3 三个连续作业名称分别是什么？",
+    "expected_sources": [
+      "DECO6500_Week01_Beyond_The_Screen_Systems_Thinking.md"
+    ],
+    "expected_keywords": [
+      [
+        "系统图",
+        "systems map"
+      ],
+      [
+        "协作评估",
+        "collaborative evaluation"
+      ],
+      [
+        "系统评估",
+        "systemic evaluation"
+      ]
+    ]
+  },
+  {
+    "id": "deco6500_week03_map",
+    "question": "DECO6500 第 3 周扩展系统图时，除了结构元素，还要求标注哪些因素？",
+    "expected_sources": [
+      "DECO6500_Week03_Test_And_Account_Systems_Analysis.md"
+    ],
+    "expected_keywords": [
+      [
+        "张力",
+        "tension"
+      ],
+      [
+        "权力",
+        "power"
+      ],
+      [
+        "不确定",
+        "uncertainty"
+      ]
+    ]
+  },
+  {
+    "id": "deco6500_week04_stages",
+    "question": "DECO6500 的 A1、A2、A3 分别由谁完成？",
+    "expected_sources": [
+      "DECO6500_Week04_Consolidate_And_Launch_Intervention.md"
+    ],
+    "expected_keywords": [
+      [
+        "个人",
+        "独立",
+        "individual",
+        "individually"
+      ],
+      [
+        "小组",
+        "团队",
+        "协作",
+        "collaborative",
+        "collaboratively"
+      ]
+    ]
+  },
+  {
+    "id": "deco6500_week05_before_prototype",
+    "question": "DECO6500 的 A2 在制作原型之前，团队应先确定什么？",
+    "expected_sources": [
+      "DECO6500_Week05_Ask_Before_You_Build_Evaluation_Questions.md"
+    ],
+    "expected_keywords": [
+      [
+        "需要了解什么",
+        "需要了解的内容",
+        "需要找出什么",
+        "需要找到什么",
+        "need to find out"
+      ]
+    ]
+  },
+  {
+    "id": "deco6500_week06_method_cost",
+    "question": "DECO6500 第 6 周提醒团队选择评估方法时，要估算哪些成本？",
+    "expected_sources": [
+      "DECO6500_Week06_Method_Costs_And_Evidence_Planning.md"
+    ],
+    "expected_keywords": [
+      [
+        "参与者",
+        "participant"
+      ],
+      [
+        "分析",
+        "analysis"
+      ]
+    ]
+  },
+  {
+    "id": "infs7203_week01_definition",
+    "question": "INFS7203 第一讲引用的数据挖掘定义中，发现的关系或总结方式应具备哪四种性质？",
+    "expected_sources": [
+      "INFS7203_Week01_Introduction_To_Data_Mining.md"
+    ],
+    "expected_keywords": [
+      [
+        "意外",
+        "未预料",
+        "未知",
+        "unsuspected"
+      ],
+      [
+        "新颖",
+        "novel"
+      ],
+      [
+        "可理解",
+        "易理解",
+        "understandable"
+      ],
+      [
+        "有用",
+        "useful"
+      ]
+    ]
+  },
+  {
+    "id": "infs7203_week04_lazy_knn",
+    "question": "为什么 INFS7203 把 k-NN 称为 lazy learner？",
+    "expected_sources": [
+      "INFS7203_Week04_KNN_And_Naive_Bayes.md"
+    ],
+    "expected_keywords": [
+      [
+        "训练样本",
+        "训练数据",
+        "training example"
+      ],
+      [
+        "显式模型",
+        "模型",
+        "model"
+      ]
+    ]
+  },
+  {
+    "id": "infs7203_week05_unsupervised",
+    "question": "为什么 INFS7203 的聚类属于无监督学习？",
+    "expected_sources": [
+      "INFS7203_Week05_Clustering_And_KMeans.md"
+    ],
+    "expected_keywords": [
+      [
+        "标签",
+        "label"
+      ]
+    ]
+  },
+  {
+    "id": "infs7410_week01_goals",
+    "question": "INFS7410 第一周给信息检索系统提出了哪两个核心目标？",
+    "expected_sources": [
+      "INFS7410_Week01_Introduction_Search_Architecture.md"
+    ],
+    "expected_keywords": [
+      [
+        "相关",
+        "relevant"
+      ],
+      [
+        "高效",
+        "效率",
+        "efficient"
+      ]
+    ]
+  },
+  {
+    "id": "infs7410_week04_encoder_decoder",
+    "question": "INFS7410 的 Transformer 课件中，encoder 和 decoder 分别主要做什么？",
+    "expected_sources": [
+      "INFS7410_Week04_Transformer_Architecture.md"
+    ],
+    "expected_keywords": [
+      [
+        "编码",
+        "表示",
+        "encode"
+      ],
+      [
+        "预测",
+        "生成",
+        "predict",
+        "generate"
+      ]
+    ]
+  },
+  {
+    "id": "infs7410_week05_vector_granularity",
+    "question": "INFS7410 第 5 周的 DPR 与 ColBERT 在检索表示的向量粒度上有什么区别？",
+    "expected_sources": [
+      "INFS7410_Week05_Embedding_Based_Retrieval.md"
+    ],
+    "expected_keywords": [
+      [
+        "单向量",
+        "single-vector"
+      ],
+      [
+        "多向量",
+        "multi-vector"
+      ]
+    ]
+  },
+  {
+    "id": "reit6811_lecture06_data_types",
+    "question": "REIT6811 数据分析课件中，定量数据与定性数据的典型形式有什么不同？",
+    "expected_sources": [
+      "REIT6811_Lecture06_Data_Analysis_And_Visualisation.md"
+    ],
+    "expected_keywords": [
+      [
+        "数值",
+        "数字",
+        "numerical"
+      ],
+      [
+        "非数值",
+        "文字",
+        "图像",
+        "non-numerical"
+      ]
+    ]
+  },
+  {
+    "id": "reit6811_week01_hypothesis",
+    "question": "REIT6811 第一讲的研究检查清单要求怎样检验自己的假设？",
+    "expected_sources": [
+      "REIT6811_Week01_Introduction_To_Research_Methods.md"
+    ],
+    "expected_keywords": [
+      [
+        "证伪",
+        "推翻",
+        "反驳",
+        "disprove"
+      ]
+    ]
+  },
+  {
+    "id": "reit6811_week02_writing_voice",
+    "question": "REIT6811 的学术写作材料建议如何安排作者声音与引用证据的关系？",
+    "expected_sources": [
+      "REIT6811_Week02_Effective_Academic_Writing.md"
+    ],
+    "expected_keywords": [
+      [
+        "自己的观点",
+        "自己的声音",
+        "your voice"
+      ],
+      [
+        "支持",
+        "支撑",
+        "support"
+      ]
+    ]
+  },
+  {
+    "id": "reit6811_week02_integrity_reading",
+    "question": "REIT6811 的 academic integrity 阅读指出，相比是否有 honor code，什么更影响作弊程度？",
+    "expected_sources": [
+      "REIT6811_Week02_Reading_Academic_Integrity.md"
+    ],
+    "expected_keywords": [
+      [
+        "文化",
+        "culture"
+      ]
+    ]
+  },
+  {
+    "id": "reit6811_week04_impact_indices",
+    "question": "REIT6811 研究质量课件列举了哪三种研究影响指数？",
+    "expected_sources": [
+      "REIT6811_Week04_Research_Quality_And_Metrics.md"
+    ],
+    "expected_keywords": [
+      "h-index",
+      "g-index",
+      "i10-index"
+    ]
+  },
+  {
+    "id": "deco6500_week07_code_theme",
+    "question": "DECO6500 第 7 周的主题分析中，code 与 theme 有什么区别？",
+    "expected_sources": [
+      "DECO6500_Week07_What_The_Evidence_Can_Tell_You.md"
+    ],
+    "expected_keywords": [
+      [
+        "标签",
+        "label"
+      ],
+      [
+        "模式",
+        "意义",
+        "pattern",
+        "meaning"
+      ]
+    ]
+  },
+  {
+    "id": "deco6500_week08_divergence",
+    "question": "DECO6500 第 8 周附录 Three Relations 表和 Rules for the Integrated Statement：出现 divergence 时，如何写出结论并处理两个样本量？",
+    "expected_sources": [
+      "DECO6500_Week08_What_Can_You_Responsibly_Conclude.md"
+    ],
+    "expected_keywords": [
+      [
+        "不要平均",
+        "不应平均",
+        "不能平均",
+        "do not average",
+        "保留分歧",
+        "保持分歧",
+        "保持其 divergent 的状态"
+      ],
+      [
+        "两组样本量",
+        "两个样本量",
+        "两个 n",
+        "both ns",
+        "各自的样本量"
+      ]
+    ]
+  },
+  {
+    "id": "deco6500_week09_futuring_protocol",
+    "question": "DECO6500 第 9 周提出的 futuring evaluation method 作为可复现协议，需要包含哪三个部分？",
+    "expected_sources": [
+      "DECO6500_Week09_Going_Prospective.md"
+    ],
+    "expected_keywords": [
+      [
+        "证据来源",
+        "evidence source",
+        "evidence sources"
+      ],
+      [
+        "分析框架",
+        "analytic frame"
+      ],
+      [
+        "步骤",
+        "程序",
+        "procedure"
+      ]
+    ]
+  },
+  {
+    "id": "reit6811_lecture07_dmp",
+    "question": "REIT6811 的数据管理计划需要提前规划数据处理的哪些方面？",
+    "expected_sources": [
+      "REIT6811_Lecture07_Data_Management_In_Research.md"
+    ],
+    "expected_keywords": [
+      [
+        "收集",
+        "collection"
+      ],
+      [
+        "存储",
+        "storage"
+      ],
+      [
+        "安全",
+        "privacy",
+        "security"
+      ]
+    ]
+  },
+  {
+    "id": "reit6811_lecture08_presentation",
+    "question": "REIT6811 演讲课件第 7 页的 Seminar Purpose 表格列出哪三个维度？",
+    "expected_sources": [
+      "REIT6811_Lecture08_Presentations_Reflective_Writing_And_Synthesis.md"
+    ],
+    "expected_keywords": [
+      [
+        "听众",
+        "audience"
+      ],
+      [
+        "信息",
+        "message"
+      ],
+      [
+        "效果",
+        "outcome",
+        "目的"
+      ]
+    ]
+  },
+  {
+    "id": "reit6811_lecture11_ip_types",
+    "question": "REIT6811 的知识产权材料中，专利、商标和版权分别保护什么？",
+    "expected_sources": [
+      "REIT6811_Lecture11_Intellectual_Property.md"
+    ],
+    "expected_keywords": [
+      [
+        "发明",
+        "invention"
+      ],
+      [
+        "品牌",
+        "brand"
+      ],
+      [
+        "作品",
+        "创作",
+        "artistic work"
+      ]
+    ]
+  },
+  {
+    "id": "infs7410_week07_ltr_granularity",
+    "question": "INFS7410 第 7 周的离线学习排序主要分为哪三种训练方式？",
+    "expected_sources": [
+      "INFS7410_Week07_Learning_To_Rank.md"
+    ],
+    "expected_keywords": [
+      "pointwise",
+      "pairwise",
+      "listwise"
+    ]
+  },
+  {
+    "id": "infs7410_week08_bert_reranking",
+    "question": "INFS7410 第 8 周中 monoBERT 与 duoBERT 的排序方式有何区别？",
+    "expected_sources": [
+      "INFS7410_Week08_Transformer_Reranking.md"
+    ],
+    "expected_keywords": [
+      "pointwise",
+      "pairwise"
+    ]
+  },
+  {
+    "id": "infs7410_week09_prompt_compression",
+    "question": "INFS7410 第 9 周为什么要压缩长上下文提示词？",
+    "expected_sources": [
+      "INFS7410_Week09_Generative_Models_For_Search.md"
+    ],
+    "expected_keywords": [
+      [
+        "token",
+        "令牌"
+      ],
+      [
+        "延迟",
+        "latency",
+        "耗时"
+      ]
+    ]
+  },
+  {
+    "id": "infs7203_lecture07_lof",
+    "question": "INFS7203 的 LOF 值较高代表这个数据点相对邻居有什么特征？",
+    "expected_sources": [
+      "INFS7203_Lecture07_Anomaly_Detection.md"
+    ],
+    "expected_keywords": [
+      [
+        "异常",
+        "离群",
+        "outlier",
+        "anomaly"
+      ]
+    ]
+  },
+  {
+    "id": "infs7203_lecture08_rule_example",
+    "question": "INFS7203 关联规则示例中，尿布到啤酒这条规则的支持度和置信度各是多少？",
+    "expected_sources": [
+      "INFS7203_Lecture08_Association_Rule_Mining.md"
+    ],
+    "expected_keywords": [
+      "60%",
+      "75%"
+    ]
+  }
+]

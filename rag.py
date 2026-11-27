@@ -6,6 +6,7 @@
 
 import logging
 import re
+from dataclasses import dataclass
 from hashlib import sha256
 
 from langchain_core.documents import Document
@@ -32,6 +33,17 @@ from stores.vector_store import VectorStoreService
 
 
 logger = logging.getLogger(__name__)
+
+
+@dataclass(frozen=True)
+class RetrievalResult:
+    """一次检索的完整产物：改写后的检索词、重排前候选、最终上下文与各阶段耗时。"""
+
+    retrieval_query: str
+    candidates: list[Document]
+    documents: list[Document]
+    timing_ms: dict[str, float]
+
 
 def _source_names(documents: list[Document]) -> list[str]:
     """按顺序提取检索或重排阶段出现的来源文件名。"""
@@ -114,22 +126,24 @@ class RagService:
             history_messages_key="history",
         )
 
-    def ask(
+    def retrieve(
         self,
         question: str,
-        session_id: str,
-        trace_id: str,
-        use_history: bool = True,
-    ) -> tuple[str, list[str]]:
-        """完成一次问答，并返回答案和本次实际使用的来源文件名。"""
-        # 只检索一次：同一批 Document 同时用作模型上下文和前端来源。
+        retrieval_query: str | None = None,
+    ) -> RetrievalResult:
+        """执行问答前的完整检索：改写 -> 混合召回 -> 相邻上下文恢复 -> 重排。
+
+        ``ask`` 和离线检索评测共用这一段，保证评测的就是线上同一条检索链路。
+        评测可传入已缓存的 ``retrieval_query``，使不同配置的对比不受改写波动影响。
+        """
         candidate_top_k = (
             settings.retrieval_candidate_top_k
             if settings.rerank_enabled
             else settings.retrieval_top_k
         )
         rewrite_started_at = perf_counter()
-        retrieval_query = self._retrieval_query(question)
+        if retrieval_query is None:
+            retrieval_query = self._retrieval_query(question)
         rewrite_elapsed_ms = round((perf_counter() - rewrite_started_at) * 1000, 2)
         candidates, retrieval_timing = self.vector_service.search_with_trace(
             query=retrieval_query,
@@ -144,6 +158,34 @@ class RagService:
             candidates=candidates,
         )
         rerank_elapsed_ms = round((perf_counter() - rerank_started_at) * 1000, 2)
+
+        return RetrievalResult(
+            retrieval_query=retrieval_query,
+            candidates=candidates,
+            documents=documents,
+            timing_ms={
+                "query_rewrite_ms": rewrite_elapsed_ms,
+                **retrieval_timing,
+                "rerank_ms": rerank_elapsed_ms,
+            },
+        )
+
+    def ask(
+        self,
+        question: str,
+        session_id: str,
+        trace_id: str,
+        use_history: bool = True,
+    ) -> tuple[str, list[str]]:
+        """完成一次问答，并返回答案和本次实际使用的来源文件名。"""
+        # 只检索一次：同一批 Document 同时用作模型上下文和前端来源。
+        retrieval = self.retrieve(question)
+        retrieval_query = retrieval.retrieval_query
+        candidates = retrieval.candidates
+        documents = retrieval.documents
+        retrieval_timing = retrieval.timing_ms
+        rewrite_elapsed_ms = retrieval_timing["query_rewrite_ms"]
+        rerank_elapsed_ms = retrieval_timing["rerank_ms"]
 
         source_filenames = _source_names(documents)
 
@@ -183,9 +225,7 @@ class RagService:
                 "sources": source_filenames,
                 "final_chunks": _chunk_refs(documents),
                 "timing_ms": {
-                    "query_rewrite_ms": rewrite_elapsed_ms,
                     **retrieval_timing,
-                    "rerank_ms": rerank_elapsed_ms,
                     "generation_ms": generation_elapsed_ms,
                     "total_ms": round(
                         rewrite_elapsed_ms
