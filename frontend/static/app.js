@@ -28,14 +28,14 @@ function renderCourses() {
   if (cards) cards.innerHTML = courses.map((course, index) => `<button class="course-pill tone-${index % 4}" data-open-course="${course}"><i></i><strong>${course}</strong><span>${subjects[course] || '课程资料'}</span><b>${state.files.filter(file => courseOf(file.filename) === course).length}</b></button>`).join('');
 }
 function fileTitle(filename) {
-  return filename.replace(/\.(md|txt)$/i, '').replace(/^[A-Za-z]{4}\d{4}[_ -]*/, '').replace(/(Week|Lecture)(\d+)/g, '$1 $2 ·').replaceAll('_', ' ');
+  return filename.replace(/\.(md|txt|pdf)$/i, '').replace(/^[A-Za-z]{4}\d{4}[_ -]*/, '').replace(/(Week|Lecture)(\d+)/g, '$1 $2 ·').replaceAll('_', ' ');
 }
 function renderFiles() {
   const term = searchInput.value.trim().toLowerCase();
   const matched = state.files.filter(file => file.filename.toLowerCase().includes(term) && (!state.course || courseOf(file.filename) === state.course));
   const collapsed = !state.showAllFiles && !state.course && !term;
   const files = collapsed ? matched.slice(0, 6) : matched;
-  const rows = files.map(file => `<div class="file-row"><span class="file-icon">${file.filename.endsWith('.md') ? 'MD' : 'TXT'}</span><div class="file-info"><div class="file-name" title="${escapeHtml(file.filename)}">${escapeHtml(fileTitle(file.filename))}</div><div class="file-meta">${courseOf(file.filename)} · ${formatSize(file.file_size)}</div></div><button class="delete-file" type="button" data-file-id="${escapeHtml(file.file_id)}" data-filename="${escapeHtml(file.filename)}" aria-label="删除 ${escapeHtml(file.filename)}">×</button></div>`).join('');
+  const rows = files.map(file => `<div class="file-row"><span class="file-icon">${(file.filename.split('.').pop() || 'txt').toUpperCase()}</span><div class="file-info"><div class="file-name" title="${escapeHtml(file.filename)}">${escapeHtml(fileTitle(file.filename))}</div><div class="file-meta">${courseOf(file.filename)} · ${formatSize(file.file_size)}</div></div><button class="delete-file" type="button" data-file-id="${escapeHtml(file.file_id)}" data-filename="${escapeHtml(file.filename)}" aria-label="删除 ${escapeHtml(file.filename)}">×</button></div>`).join('');
   const more = collapsed && matched.length > files.length ? `<button class="show-all-files" type="button" data-toggle-files>查看全部 ${matched.length} 份资料 ↓</button>` : '';
   elements.fileList.innerHTML = rows ? rows + more : '<p class="muted">没有匹配的资料。试试其他课程或文件名。</p>';
 }
@@ -321,6 +321,10 @@ async function runAgentTask(question) {
       headers: {'Content-Type': 'application/json'},
       body: JSON.stringify({session_id: state.sessionId, approval_id: approval.approval_id, approved}),
     }), handleEvent);
+    // 恢复执行结束后，把卡片上的“已确认，正在执行…”改成最终状态。
+    const cards = article.querySelectorAll('.approval-card .approval-actions small');
+    const decision = cards[cards.length - 1];
+    if (decision && approved) decision.textContent = '已确认并执行。';
   }
   if (finalEvent) {
     finalEvent = {...finalEvent, tools_called: [...new Set(toolsCalled)], sources: [...sources.values()]};
