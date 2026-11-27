@@ -56,6 +56,11 @@ class Settings(BaseSettings):
     rerank_model_name: str = "qwen3-rerank"
     rerank_top_n: int = 3
     rerank_timeout_seconds: float = 10.0
+    # 最终上下文的最高 rerank 分数低于该值时，标记 low_relevance，提醒用户“资料可能不相关”。
+    # 校准（evaluation/calibrate_relevance.py）：有答案的 42 题最高分为 0.783~0.966，
+    # 无答案的 7 题为 0.454~0.852。取 0.75 时能标出 4/7 道无答案题，且不误标有答案的题。
+    rerank_low_relevance_threshold: float = 0.75
+    citation_excerpt_chars: int = 160
     dashscope_workspace_id: str | None = None
     dashscope_region: str = "cn-beijing"
     observability_log_path: str = "./logs/rag_requests.jsonl"

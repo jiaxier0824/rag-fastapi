@@ -26,6 +26,17 @@ _ENGLISH_STOPWORDS = frozenset(
 )
 
 
+_PAGE_MARKER = re.compile(r"^#+\s*Page\s+(\d+)\s*$", re.I | re.M)
+
+
+def _window_metadata(metadata: dict, window_text: str) -> dict:
+    """合并后的窗口可能跨越多页：起始页沿用命中切片，结束页取窗口内最后一个页标记。"""
+    pages = [int(number) for number in _PAGE_MARKER.findall(window_text)]
+    if not pages or not isinstance(metadata.get("page_start"), int):
+        return metadata
+    return {**metadata, "page_end": max(pages[-1], metadata.get("page_end", metadata["page_start"]))}
+
+
 class VectorStoreService:
     """集中管理唯一的 Chroma 操作对象。
 
@@ -168,9 +179,10 @@ class VectorStoreService:
                 first_index = run[0][0]
                 last_index = min(run[-1][0] + 1, len(chunks) - 1)
                 earliest = min(run, key=lambda match: match[1])
+                window_text = "\n".join(chunks[first_index:last_index + 1])
                 windows.append((earliest[1], Document(
-                    page_content="\n".join(chunks[first_index:last_index + 1]),
-                    metadata=earliest[2].metadata,
+                    page_content=window_text,
+                    metadata=_window_metadata(earliest[2].metadata, window_text),
                 )))
         return [document for _, document in sorted(windows, key=lambda item: item[0])]
 

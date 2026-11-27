@@ -56,6 +56,38 @@ def _source_names(documents: list[Document]) -> list[str]:
     )
 
 
+def _citations(documents: list[Document]) -> list[dict[str, object]]:
+    """把最终上下文整理成引用：文件名、页码范围、相关度分数和一小段摘录。
+
+    同一文件的多个切片合并为一条引用，页码取并集范围，分数取最高值。
+    摘录去掉上下文标题行和页标记，只保留正文开头，方便用户核对。
+    """
+    merged: dict[str, dict[str, object]] = {}
+    for document in documents:
+        meta = document.metadata
+        filename = meta.get("source")
+        if not filename:
+            continue
+        body = "\n".join(
+            line for line in document.page_content.splitlines()
+            if line.strip() and not line.startswith("[") and not re.match(r"^#+\s*Page\s+\d+", line, re.I)
+        )
+        citation = merged.setdefault(filename, {"filename": filename, "excerpt": body[:settings.citation_excerpt_chars]})
+        for key, pick in (("page_start", min), ("page_end", max), ("relevance_score", max)):
+            value = meta.get(key)
+            if isinstance(value, (int, float)):
+                citation[key] = pick(citation[key], value) if key in citation else value
+    return list(merged.values())
+
+
+def _low_relevance(documents: list[Document]) -> bool | None:
+    """最高相关度分数低于阈值时返回 True；没有 rerank 分数（未启用或已降级）时返回 None。"""
+    scores = [d.metadata["relevance_score"] for d in documents if isinstance(d.metadata.get("relevance_score"), (int, float))]
+    if not scores:
+        return None
+    return max(scores) < settings.rerank_low_relevance_threshold
+
+
 def _chunk_refs(documents: list[Document]) -> list[dict[str, str]]:
     """记录可回查的切片指纹，不把课件正文写进请求日志。"""
     return [
@@ -176,8 +208,8 @@ class RagService:
         session_id: str,
         trace_id: str,
         use_history: bool = True,
-    ) -> tuple[str, list[str]]:
-        """完成一次问答，并返回答案和本次实际使用的来源文件名。"""
+    ) -> tuple[str, list[dict[str, object]], bool | None]:
+        """完成一次问答，返回答案、引用（文件名、页码、相关度、摘录）和是否低相关。"""
         # 只检索一次：同一批 Document 同时用作模型上下文和前端来源。
         retrieval = self.retrieve(question)
         retrieval_query = retrieval.retrieval_query
@@ -223,6 +255,7 @@ class RagService:
                 "candidate_sources": _source_names(candidates),
                 "candidate_chunks": _chunk_refs(candidates),
                 "sources": source_filenames,
+                "low_relevance": _low_relevance(documents),
                 "final_chunks": _chunk_refs(documents),
                 "timing_ms": {
                     **retrieval_timing,
@@ -238,7 +271,8 @@ class RagService:
             }
         )
 
-        return answer, source_filenames
+        # 返回引用（含页码与分数）而非只有文件名；low_relevance 供前端提醒“资料可能不相关”。
+        return answer, _citations(documents), _low_relevance(documents)
 
     def _retrieval_query(self, question: str) -> str:
         """仅把中文问题翻译成英文检索词；生成答案仍使用原始问题。"""

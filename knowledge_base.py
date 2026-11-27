@@ -23,6 +23,33 @@ def build_chunk_header(filename: str) -> str:
     return f"[{Path(filename).stem.replace('_', ' ')}]"
 
 
+_PAGE_MARKER = re.compile(r"^#+\s*Page\s+(\d+)\s*$", re.I | re.M)
+
+
+def chunk_page_ranges(chunks: list[str]) -> list[tuple[int | None, int | None]]:
+    """按切片顺序推算每个切片覆盖的页码范围 (page_start, page_end)。
+
+    课件由 PDF 转成 Markdown，每页以 ``## Page N`` 开头。切片若以页标记开头，起始页就是该页；
+    否则起始页沿用上一个切片结束时所在的页。文件里没有页标记时返回 (None, None)。
+    """
+    ranges: list[tuple[int | None, int | None]] = []
+    current: int | None = None
+    for chunk in chunks:
+        pages = [int(number) for number in _PAGE_MARKER.findall(chunk)]
+        starts_with_marker = bool(pages) and _PAGE_MARKER.match(chunk.lstrip()) is not None
+        start = pages[0] if starts_with_marker else (current if current is not None else (pages[0] if pages else None))
+        if pages:
+            current = pages[-1]
+        ranges.append((start, current if current is not None else start))
+    return ranges
+
+
+def page_metadata(page_range: tuple[int | None, int | None]) -> dict[str, int]:
+    """Chroma 的 metadata 不接受 None，没有页码时不写这两个字段。"""
+    start, end = page_range
+    return {} if start is None else {"page_start": start, "page_end": end}
+
+
 class KnowledgeBaseService:
     """文本切分与向量知识库写入的协调层。
 
@@ -66,6 +93,8 @@ class KnowledgeBaseService:
         # 一个文件只有一个 file_id；它的每个 chunk 都带上该 file_id，
         # 因而删除文件时可以从 Chroma 精确删除对应的全部 chunks。
         knowledge_chunks = self.split_text(data)
+        # 在加标题之前推算页码：标题行不含页标记，但先算更直观。
+        page_ranges = chunk_page_ranges(knowledge_chunks)
         # 先切分再加标题：切片边界与切片数不变，MySQL 中的 chunk_count 口径保持一致。
         # 2026-11 切片实验中，此做法使 42 题检索成功由 36 提升到 39，且未引入新失败。
         if settings.chunk_context_header:
@@ -89,7 +118,7 @@ class KnowledgeBaseService:
             texts=knowledge_chunks,
             # 顺序号让后续检索能恢复相邻切片，PDF 等非 Markdown 原件也适用。
             metadatas=[
-                {**metadata, "chunk_index": index}
+                {**metadata, "chunk_index": index, **page_metadata(page_ranges[index])}
                 for index, _ in enumerate(knowledge_chunks)
             ]
         )

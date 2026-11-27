@@ -66,7 +66,7 @@ class FakeRagService:
         assert session_id == "test-user"
         assert trace_id == "agent-trace-001"
         assert use_history is True
-        return "课程成绩由作业和测验组成。", ["course.md"]
+        return "课程成绩由作业和测验组成。", [{"filename": "course.md"}], None
 
 
 async def fake_get_db():
@@ -143,7 +143,7 @@ def test_agent_can_disable_rag_history():
     class HistoryAwareFakeRagService(FakeRagService):
         def ask(self, question: str, session_id: str, trace_id: str, use_history: bool = True):
             assert use_history is False
-            return "无重复历史的答案", ["course.md"]
+            return "无重复历史的答案", [{"filename": "course.md"}], None
 
     app.dependency_overrides[get_rag_service] = HistoryAwareFakeRagService
     response = TestClient(app).post(
@@ -230,14 +230,15 @@ def test_rag_service_reuses_retrieved_documents_for_answer_and_sources():
 
     rag_service.trace_logger = FakeTraceLogger()
 
-    answer, source_filenames = rag_service.ask(
+    answer, citations, low_relevance = rag_service.ask(
         question="课程怎么计分？",
         session_id="test-user",
         trace_id="trace-test",
     )
 
     assert answer == "课程成绩由作业和测验组成。"
-    assert source_filenames == ["assessment.md"]
+    assert [citation["filename"] for citation in citations] == ["assessment.md"]
+    assert low_relevance is None  # 测试替身的重排没有给出分数
 
 
 def test_rag_service_uses_stateless_chain_when_history_is_disabled():
@@ -275,7 +276,7 @@ def test_rag_service_uses_stateless_chain_when_history_is_disabled():
     rag_service.chain = ConversationChain()
     rag_service.trace_logger = FakeTraceLogger()
 
-    answer, sources = rag_service.ask(
+    answer, sources, _low_relevance = rag_service.ask(
         question="课程怎么计分？",
         session_id="agent-session",
         trace_id="agent-trace",
@@ -283,4 +284,4 @@ def test_rag_service_uses_stateless_chain_when_history_is_disabled():
     )
 
     assert answer == "无历史污染的答案"
-    assert sources == ["assessment.md"]
+    assert [citation["filename"] for citation in sources] == ["assessment.md"]

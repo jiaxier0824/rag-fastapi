@@ -150,13 +150,28 @@ async function uploadFile(file) {
   }
 }
 
-function addMessage(role, text, sources = []) {
+// 引用标签：文件名加页码范围；鼠标悬停显示 rerank 相关度和正文摘录，便于用户核对出处。
+function citationChip(source) {
+  const pages = Number.isInteger(source.page_start)
+    ? ` · 第 ${source.page_start}${source.page_end > source.page_start ? `–${source.page_end}` : ''} 页`
+    : '';
+  const tooltip = [
+    typeof source.relevance_score === 'number' ? `相关度 ${source.relevance_score.toFixed(2)}` : '',
+    source.excerpt || '',
+  ].filter(Boolean).join('\n');
+  return `<span class="source-chip"${tooltip ? ` title="${escapeHtml(tooltip)}"` : ''}>${escapeHtml(source.filename)}${escapeHtml(pages)}</span>`;
+}
+
+function addMessage(role, text, sources = [], lowRelevance = false) {
   const article = document.createElement('article');
   article.className = `message ${role}`;
   const sourceMarkup = role === 'assistant' && sources.length
-    ? `<div class="source-list"><strong>↗ 参考资料 · ${sources.length} 个来源</strong>${sources.map((source) => `<span class="source-chip">${escapeHtml(source.filename)}</span>`).join('')}</div>`
+    ? `<div class="source-list"><strong>↗ 参考资料 · ${sources.length} 个来源</strong>${sources.map(citationChip).join('')}</div>`
     : '';
-  article.innerHTML = `<span class="avatar">${role === 'user' ? '你' : 'UQ'}</span><div class="bubble"><div class="message-text">${escapeHtml(text)}</div>${sourceMarkup}</div>`;
+  const relevanceNote = role === 'assistant' && lowRelevance
+    ? '<p class="low-relevance-note">检索到的资料与问题的相关度较低，回答可能不完整，请核对原始资料。</p>'
+    : '';
+  article.innerHTML = `<span class="avatar">${role === 'user' ? '你' : 'UQ'}</span><div class="bubble"><div class="message-text">${escapeHtml(text)}</div>${relevanceNote}${sourceMarkup}</div>`;
   elements.messages.append(article);
   elements.messages.scrollTop = elements.messages.scrollHeight;
   return article;
@@ -358,7 +373,7 @@ async function sendQuestion(question) {
       });
       const result = await response.json();
       if (!response.ok) throw new Error(result.detail || '问答请求失败');
-      addMessage('assistant', result.answer, result.sources || []);
+      addMessage('assistant', result.answer, result.sources || [], result.low_relevance === true);
     }
   } catch (error) {
     addMessage('assistant', `暂时无法完成：${error.message}`);

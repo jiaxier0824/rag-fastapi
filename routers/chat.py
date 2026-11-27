@@ -16,7 +16,9 @@ router = APIRouter(
 
 @router.post(
     "/chat",
-    response_model=ChatResponse
+    response_model=ChatResponse,
+    # 没有页码、分数的字段不出现在响应里，旧调用方看到的结构与原来一致。
+    response_model_exclude_none=True,
 )
 def chat(
         request: ChatRequest,
@@ -26,7 +28,7 @@ def chat(
     """执行一次带历史记录的 RAG 问答，并以 Schema 形式返回答案。"""
     # 独立调用时由 RAG 创建；被 Agent 调用时沿用同一条调用链。
     trace_id = x_trace_id or str(uuid4())
-    answer, source_filenames = rag_service.ask(
+    answer, citations, low_relevance = rag_service.ask(
         question=request.question,
         session_id=request.session_id,
         trace_id=trace_id,
@@ -37,8 +39,6 @@ def chat(
         answer=answer,
         session_id=request.session_id,
         trace_id=trace_id,
-        sources=[
-            SourceReference(filename=filename)
-            for filename in source_filenames
-        ],
+        sources=[SourceReference(**citation) for citation in citations],
+        low_relevance=low_relevance,
     )
