@@ -115,11 +115,21 @@ def test_upload_list_and_delete_knowledge_file():
 def test_upload_rejects_unsupported_file_type():
     response = build_client().post(
         "/api/knowledge/upload",
-        files={"file": ("course.pdf", b"not parsed", "application/pdf")},
+        files={"file": ("course.docx", b"not parsed", "application/octet-stream")},
     )
 
     assert response.status_code == 400
-    assert response.json()["detail"] == "目前只支持txt和md文件"
+    assert response.json()["detail"] == "目前只支持txt、md和pdf文件"
+
+
+def test_upload_rejects_unreadable_pdf():
+    response = build_client().post(
+        "/api/knowledge/upload",
+        files={"file": ("course.pdf", b"not a real pdf", "application/pdf")},
+    )
+
+    assert response.status_code == 400
+    assert response.json()["detail"] == "PDF 文件无法解析"
 
 
 def test_chat_uses_request_question_and_session_id():
