@@ -25,7 +25,7 @@ function renderCourses() {
   }).join('');
   const cards = document.querySelector('#course-cards');
   const subjects = {DECO6500:'系统思维与设计', INFS7203:'数据挖掘', INFS7410:'信息检索', REIT6811:'研究方法'};
-  if (cards) cards.innerHTML = courses.map((course, index) => `<button class="course-pill tone-${index % 4}" data-open-course="${course}"><i></i><strong>${course}</strong><span>${subjects[course] || '课程资料'}</span><b>${state.files.filter(file => courseOf(file.filename) === course).length}</b></button>`).join('');
+  if (cards) cards.innerHTML = courses.map((course, index) => `<button class="course-pill tone-${index % 4}" data-open-course="${course}"><i></i><strong>${course}</strong><span>${subjects[course] || '课程资料'}</span><b>${state.files.filter(file => courseOf(file.filename) === course).length} 份</b></button>`).join('');
 }
 function fileTitle(filename) {
   return filename.replace(/\.(md|txt|pdf)$/i, '').replace(/^[A-Za-z]{4}\d{4}[_ -]*/, '').replace(/(Week|Lecture)(\d+)/g, '$1 $2 ·').replaceAll('_', ' ');
@@ -35,7 +35,7 @@ function renderFiles() {
   const matched = state.files.filter(file => file.filename.toLowerCase().includes(term) && (!state.course || courseOf(file.filename) === state.course));
   const collapsed = !state.showAllFiles && !state.course && !term;
   const files = collapsed ? matched.slice(0, 6) : matched;
-  const rows = files.map(file => `<div class="file-row"><span class="file-icon">${(file.filename.split('.').pop() || 'txt').toUpperCase()}</span><div class="file-info"><div class="file-name" title="${escapeHtml(file.filename)}">${escapeHtml(fileTitle(file.filename))}</div><div class="file-meta">${courseOf(file.filename)} · ${formatSize(file.file_size)}</div></div><button class="delete-file" type="button" data-file-id="${escapeHtml(file.file_id)}" data-filename="${escapeHtml(file.filename)}" aria-label="删除 ${escapeHtml(file.filename)}">×</button></div>`).join('');
+  const rows = files.map(file => `<div class="file-row"><span class="file-icon type-${escapeHtml((file.filename.split('.').pop() || 'txt').toLowerCase())}">${(file.filename.split('.').pop() || 'txt').toUpperCase()}</span><div class="file-info"><div class="file-name" title="${escapeHtml(file.filename)}">${escapeHtml(fileTitle(file.filename))}</div><div class="file-meta">${courseOf(file.filename)} · ${formatSize(file.file_size)}</div></div><button class="delete-file" type="button" data-file-id="${escapeHtml(file.file_id)}" data-filename="${escapeHtml(file.filename)}" aria-label="删除 ${escapeHtml(file.filename)}">×</button></div>`).join('');
   const more = collapsed && matched.length > files.length ? `<button class="show-all-files" type="button" data-toggle-files>查看全部 ${matched.length} 份资料 ↓</button>` : '';
   elements.fileList.innerHTML = rows ? rows + more : '<p class="muted">没有匹配的资料。试试其他课程或文件名。</p>';
 }
@@ -81,6 +81,78 @@ function escapeHtml(value) {
   return value.replace(/[&<>'"]/g, (character) => ({
     '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#039;', '"': '&quot;',
   }[character]));
+}
+
+// 轻量 Markdown 渲染：先整体转义 HTML（防止注入），再把常见语法转换成带样式的标签。
+// 支持：标题、加粗、行内代码、无序/有序列表、引用、分隔线、管道表格、代码块、$$ 公式块。
+function renderInline(text) {
+  return text
+    .replace(/`([^`]+)`/g, '<code>$1</code>')
+    .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
+    .replace(/\$([^$\n]+)\$/g, '<code class="math">$1</code>');
+}
+
+function renderMarkdown(raw) {
+  const lines = escapeHtml(raw || '').replace(/\r\n/g, '\n').split('\n');
+  const html = [];
+  let paragraph = [];
+  let list = null;
+  const flushParagraph = () => {
+    if (paragraph.length) html.push(`<p>${paragraph.map(renderInline).join('<br>')}</p>`);
+    paragraph = [];
+  };
+  const flushList = () => {
+    if (list) html.push(`<${list.tag}>${list.items.map(item => `<li>${renderInline(item)}</li>`).join('')}</${list.tag}>`);
+    list = null;
+  };
+  const flushAll = () => { flushParagraph(); flushList(); };
+  for (let index = 0; index < lines.length; index += 1) {
+    const line = lines[index];
+    const trimmed = line.trim();
+    if (trimmed.startsWith('```')) {
+      flushAll();
+      const code = [];
+      for (index += 1; index < lines.length && !lines[index].trim().startsWith('```'); index += 1) code.push(lines[index]);
+      html.push(`<pre><code>${code.join('\n')}</code></pre>`);
+      continue;
+    }
+    if (trimmed.startsWith('$$')) {
+      flushAll();
+      const formula = [trimmed.replace(/^\$\$/, '')];
+      while (!formula[formula.length - 1].trim().endsWith('$$') && index + 1 < lines.length) formula.push(lines[++index]);
+      html.push(`<div class="math-block">${formula.join('\n').replace(/\$\$\s*$/, '').trim()}</div>`);
+      continue;
+    }
+    if (/^\|.*\|$/.test(trimmed) && index + 1 < lines.length && /^\|?[\s:-]+\|[\s|:-]*$/.test(lines[index + 1].trim())) {
+      flushAll();
+      const cells = row => row.trim().replace(/^\||\|$/g, '').split('|').map(cell => renderInline(cell.trim()));
+      const head = cells(trimmed);
+      const body = [];
+      for (index += 2; index < lines.length && /^\|.*\|$/.test(lines[index].trim()); index += 1) body.push(cells(lines[index]));
+      index -= 1;
+      html.push(`<div class="table-wrap"><table><thead><tr>${head.map(c => `<th>${c}</th>`).join('')}</tr></thead><tbody>${body.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`);
+      continue;
+    }
+    if (/^(-{3,}|\*{3,}|_{3,})$/.test(trimmed)) { flushAll(); html.push('<hr>'); continue; }
+    const heading = trimmed.match(/^(#{1,6})\s+(.*)$/);
+    if (heading) { flushAll(); html.push(`<h4>${renderInline(heading[2])}</h4>`); continue; }
+    const bullet = trimmed.match(/^(?:[-*•]|[➢▪])\s+(.*)$/);
+    const ordered = trimmed.match(/^\d+[.)、]\s+(.*)$/);
+    if (bullet || ordered) {
+      flushParagraph();
+      const tag = bullet ? 'ul' : 'ol';
+      if (!list || list.tag !== tag) { flushList(); list = {tag, items: []}; }
+      list.items.push((bullet || ordered)[1]);
+      continue;
+    }
+    if (trimmed.startsWith('&gt;')) { flushAll(); html.push(`<blockquote>${renderInline(trimmed.replace(/^&gt;\s?/, ''))}</blockquote>`); continue; }
+    if (!trimmed) { flushAll(); continue; }
+    if (list && /^\s{2,}/.test(line)) { list.items[list.items.length - 1] += `<br>${trimmed}`; continue; }
+    flushList();
+    paragraph.push(trimmed);
+  }
+  flushAll();
+  return html.join('');
 }
 
 function formatSize(bytes) {
@@ -159,7 +231,7 @@ function citationChip(source) {
     typeof source.relevance_score === 'number' ? `相关度 ${source.relevance_score.toFixed(2)}` : '',
     source.excerpt || '',
   ].filter(Boolean).join('\n');
-  return `<span class="source-chip"${tooltip ? ` title="${escapeHtml(tooltip)}"` : ''}>${escapeHtml(source.filename)}${escapeHtml(pages)}</span>`;
+  return `<span class="source-chip"${tooltip ? ` title="${escapeHtml(tooltip)}"` : ''}><span class="source-name">${escapeHtml(fileTitle(source.filename) || source.filename)}</span>${pages ? `<span class="source-page">${escapeHtml(pages.replace(' · ', ''))}</span>` : ''}</span>`;
 }
 
 function addMessage(role, text, sources = [], lowRelevance = false) {
@@ -171,7 +243,8 @@ function addMessage(role, text, sources = [], lowRelevance = false) {
   const relevanceNote = role === 'assistant' && lowRelevance
     ? '<p class="low-relevance-note">检索到的资料与问题的相关度较低，回答可能不完整，请核对原始资料。</p>'
     : '';
-  article.innerHTML = `<span class="avatar">${role === 'user' ? '你' : 'UQ'}</span><div class="bubble"><div class="message-text">${escapeHtml(text)}</div>${relevanceNote}${sourceMarkup}</div>`;
+  const body = role === 'assistant' ? `<div class="message-text markdown">${renderMarkdown(text)}</div>` : `<div class="message-text">${escapeHtml(text)}</div>`;
+  article.innerHTML = `<span class="avatar">${role === 'user' ? '你' : 'UQ'}</span><div class="bubble">${body}${relevanceNote}${sourceMarkup}</div>`;
   elements.messages.append(article);
   elements.messages.scrollTop = elements.messages.scrollHeight;
   return article;
@@ -331,7 +404,10 @@ async function runAgentTask(question) {
   }
   runState.textContent = '已完成';
   runState.classList.add('done');
-  answer.textContent = cleanAgentAnswer(responseText) || '任务已执行完成。';
+  // 任务结束后，时间线最后一步不再显示为“进行中”。
+  progress.classList.add('finished');
+  answer.classList.add('markdown');
+  answer.innerHTML = renderMarkdown(cleanAgentAnswer(responseText) || '任务已执行完成。');
   if (finalEvent) {
     const tools = (finalEvent.tools_called || []).map(tool => toolLabels[tool] || tool);
     const sources = finalEvent.sources || [];

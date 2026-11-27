@@ -89,7 +89,7 @@ a {
 
 .brand small {
   display: block;
-  font-size: 7.7px;
+  font-size: 9px;
   letter-spacing: 1.15px;
   margin-top: 6px;
   color: #8c8295;
@@ -130,7 +130,7 @@ a {
 }
 
 .eyebrow {
-  font-size: 9px;
+  font-size: 11px;
   font-weight: 600;
   letter-spacing: 1.7px;
   color: #9b8baa;
@@ -231,7 +231,7 @@ a {
   height: 36px;
   flex-shrink: 0;
   color: #916ca8;
-  font-size: 8px;
+  font-size: 10px;
   font-weight: 700;
 }
 
@@ -581,7 +581,7 @@ a {
 }
 
 .suggestion small {
-  font-size: 8px;
+  font-size: 10px;
   background: #f6f3f8;
   color: #a091ae;
   padding: 4px 7px;
@@ -601,7 +601,7 @@ a {
 }
 
 .welcome-note p {
-  font-size: 10px;
+  font-size: 11.5px;
   color: #94819f;
   margin: 0;
 }
@@ -609,7 +609,7 @@ a {
 .welcome-note p>span {
   margin-left: 9px;
   color: #b8aabd;
-  font-size: 9px;
+  font-size: 11px;
 }
 
 .composer-wrap {
@@ -648,7 +648,7 @@ a {
 }
 
 .knowledge-mode {
-  font-size: 9px;
+  font-size: 11px;
   color: #8c6da3;
   display: flex;
   align-items: center;
@@ -666,7 +666,7 @@ a {
 
 .composer-hint {
   color: #b7aabc;
-  font-size: 9px;
+  font-size: 11px;
 }
 
 .send-button {
@@ -750,7 +750,7 @@ a {
   margin-top: 15px;
   padding-top: 13px;
   border-top: 1px solid #efe9f4;
-  font-size: 10px;
+  font-size: 11.5px;
   color: #9275a5;
   line-height: 1.8;
 }
@@ -1076,14 +1076,14 @@ a {
 }
 
 .course-filters button {
-  font-size: 10px;
+  font-size: 11.5px;
   padding: 7px 8px;
 }
 
 .course-filters button span {
   opacity: .65;
   margin-left: 3px;
-  font-size: 9px;
+  font-size: 11px;
 }
 
 @media(prefers-reduced-motion:reduce) {
@@ -1113,7 +1113,7 @@ a {
 
 .welcome-heading .eyebrow {
   color: #80638f;
-  font-size: 10px;
+  font-size: 11.5px;
 }
 
 .welcome-heading h2 {
@@ -1168,7 +1168,7 @@ a {
 }
 
 .campus-caption {
-  font-size: 8px;
+  font-size: 10px;
   margin-top: 17px;
   color: #e1cfe8;
 }
@@ -1191,7 +1191,7 @@ a {
 }
 
 .section-en {
-  font-size: 9px;
+  font-size: 11px;
   color: #99879f;
   font-weight: 400;
   letter-spacing: 1.5px;
@@ -1222,7 +1222,7 @@ a {
 .course-number {
   display: flex;
   justify-content: space-between;
-  font-size: 10px;
+  font-size: 11.5px;
   letter-spacing: 1px;
   opacity: .65;
   margin-bottom: 13px;
@@ -1247,7 +1247,7 @@ a {
   border-top: 1px solid #00000012;
   padding-top: 11px;
   margin-top: 15px;
-  font-size: 10px;
+  font-size: 11.5px;
 }
 
 .tone-1 {
@@ -1269,7 +1269,7 @@ a {
 }
 
 .filter-note {
-  font-size: 10px;
+  font-size: 11.5px;
   color: #84768c;
   margin: 10px 0 0;
 }
@@ -1339,7 +1339,7 @@ a {
 }
 
 .composer-footnote {
-  font-size: 10px;
+  font-size: 11.5px;
   color: #887b90;
 }
 
@@ -1367,11 +1367,11 @@ a {
 }
 
 .workspace-card small {
-  font-size: 10px;
+  font-size: 11.5px;
 }
 
 .sidebar-footer {
-  font-size: 10px;
+  font-size: 11.5px;
 }
 
 .drop-zone strong {
@@ -1379,7 +1379,7 @@ a {
 }
 
 .drop-zone small {
-  font-size: 10px;
+  font-size: 11.5px;
 }
 
 .message-text {
@@ -1398,7 +1398,7 @@ a {
 }
 
 .online-chip {
-  font-size: 10px;
+  font-size: 11.5px;
 }
 
 .breadcrumb {
@@ -1509,7 +1509,7 @@ a {
   position: absolute;
   right: 15px;
   top: 13px;
-  font-size: 7px;
+  font-size: 9px;
   letter-spacing: 1px;
   color: #fff;
   background: #68408a;
@@ -1523,7 +1523,7 @@ a {
 
 .lane-index {
   display: block;
-  font-size: 8px;
+  font-size: 10px;
   letter-spacing: 1.3px;
   color: #8d779a;
   margin-bottom: 8px;
@@ -1535,13 +1535,13 @@ a {
 }
 
 .system-lane p {
-  font-size: 10px;
+  font-size: 11.5px;
   color: #75697c;
   margin: 6px 0 11px;
 }
 
 .lane-link {
-  font-size: 9px;
+  font-size: 11px;
   color: #6e4789;
 }
 
@@ -1579,7 +1579,7 @@ a {
 }
 
 .mode-switch button small {
-  font-size: 8px;
+  font-size: 10px;
   opacity: .75;
 }
 
@@ -1616,13 +1616,13 @@ a {
 }
 
 .agent-run-title span {
-  font-size: 8px;
+  font-size: 10px;
   letter-spacing: 1.5px;
   color: #806590;
 }
 
 .agent-run-title b {
-  font-size: 9px;
+  font-size: 11px;
   color: #9a7380;
   background: #f8e9ee;
   border-radius: 10px;
@@ -1642,7 +1642,7 @@ a {
 }
 
 .agent-progress span {
-  font-size: 9px;
+  font-size: 11px;
   color: #75647e;
   background: #f4eff7;
   border-radius: 6px;
@@ -1673,13 +1673,13 @@ a {
 }
 
 .agent-meta strong {
-  font-size: 9px;
+  font-size: 11px;
   color: #7c6c84;
   margin-right: 4px;
 }
 
 .tool-chip {
-  font-size: 9px;
+  font-size: 11px;
   color: #fff;
   background: #62407c;
   border-radius: 5px;
@@ -1687,7 +1687,7 @@ a {
 }
 
 .agent-meta small {
-  font-size: 8px;
+  font-size: 10px;
   color: #a496aa;
   letter-spacing: .8px;
 }
@@ -1742,11 +1742,11 @@ a {
 }
 
 .topbar-mode button strong {
-  font-size: 10px;
+  font-size: 11.5px;
 }
 
 .topbar-mode button small {
-  font-size: 7px;
+  font-size: 9px;
 }
 
 .messages {
@@ -1789,7 +1789,7 @@ a {
 }
 
 .campus-tag {
-  font-size: 7px;
+  font-size: 9px;
 }
 
 .campus-caption {
@@ -1844,12 +1844,12 @@ a {
 }
 
 .course-pill span {
-  font-size: 9px;
+  font-size: 11px;
   color: #8d7c94;
 }
 
 .course-pill b {
-  font-size: 9px;
+  font-size: 11px;
   margin-left: auto;
   background: #eee8f2;
   border-radius: 5px;
@@ -1899,7 +1899,7 @@ a {
 }
 
 .suggestion p {
-  font-size: 9px;
+  font-size: 11px;
   line-height: 1.5;
   margin: 4px 0 0;
   color: #87798d;
@@ -1948,7 +1948,7 @@ a {
 }
 
 .file-meta {
-  font-size: 9px;
+  font-size: 11px;
 }
 
 .show-all-files {
@@ -1959,7 +1959,7 @@ a {
   border-radius: 7px;
   padding: 9px;
   margin-top: 7px;
-  font-size: 10px;
+  font-size: 11.5px;
 }
 
 .sidebar-footer {
@@ -1977,7 +1977,7 @@ a {
 
 .run-details summary {
   cursor: pointer;
-  font-size: 10px;
+  font-size: 11.5px;
   color: #75518e;
 }
 
@@ -1986,7 +1986,7 @@ a {
   padding: 8px 10px;
   background: #f8f5fa;
   border-radius: 7px;
-  font-size: 10px;
+  font-size: 11.5px;
   line-height: 1.6;
 }
 
@@ -2124,4 +2124,235 @@ a {
   background: #fff6e5;
   color: #8a5a00;
   font-size: 11px;
+}
+
+/* ==========================================================================
+   视觉优化（2026-11）
+   保留原有风格：紫色主色 #51247a、暖白背景、细边框卡片、小圆角。
+   以下按组件分组，只在原有样式之上细化排版、层次和交互反馈。
+   ========================================================================== */
+
+:root {
+  --purple-700: #51247a;
+  --purple-600: #62407c;
+  --purple-500: #8c64a6;
+  --purple-100: #f4eff7;
+  --purple-50: #faf7fc;
+  --line: #ece4f1;
+  --text-strong: #2d2536;
+  --text-body: #4a3f53;
+  --text-muted: #7c6f86;
+  --shadow-card: 0 1px 2px rgba(81, 36, 122, .04), 0 6px 18px rgba(81, 36, 122, .06);
+  --shadow-hover: 0 2px 4px rgba(81, 36, 122, .06), 0 12px 28px rgba(81, 36, 122, .10);
+}
+
+/* —— 侧边栏：课程筛选单行横向滚动，不再折成两行 —— */
+.course-filters {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding-bottom: 2px;
+  mask-image: linear-gradient(to right, #000 88%, transparent);
+}
+.course-filters::-webkit-scrollbar { display: none; }
+.course-filters button { transition: background .15s, color .15s; }
+.course-filters button:hover { background: var(--purple-100); color: var(--purple-700); }
+.course-filters button.active { background: var(--purple-700); color: #fff; }
+.course-filters button.active span { color: rgba(255, 255, 255, .75); }
+
+/* —— 文件列表：悬停高亮，文件类型用不同底色区分 —— */
+.file-row { border-radius: 9px; transition: background .15s; }
+.file-row:hover { background: var(--purple-50); }
+.file-name { color: var(--text-strong); font-weight: 600; }
+.file-meta { color: var(--text-muted); }
+.file-icon.type-md { color: var(--purple-700); background: var(--purple-100); border-color: #e4d6ee; }
+.file-icon.type-pdf { color: #a2453a; background: #fbefec; border-color: #f2d9d3; }
+.file-icon.type-txt { color: #5f6b72; background: #f1f3f4; border-color: #e1e5e7; }
+.delete-file { opacity: .45; transition: opacity .15s, color .15s; }
+.file-row:hover .delete-file { opacity: 1; }
+.delete-file:hover { color: #a2453a; }
+
+/* —— 上传区：悬停与拖入时给出明确反馈 —— */
+.drop-zone { transition: border-color .2s, background .2s, transform .2s; }
+.drop-zone:hover { border-color: var(--purple-500); background: var(--purple-50); transform: translateY(-1px); }
+
+/* —— 课程卡片：课程代码、课程名两行排列，资料数量放在右上角 —— */
+.course-pill {
+  grid-template-columns: 8px 1fr auto;
+  grid-template-areas: "dot code count" "dot name count";
+  row-gap: 2px;
+  column-gap: 9px;
+  padding: 11px 13px;
+  border-color: var(--line);
+  box-shadow: var(--shadow-card);
+  transition: transform .18s, box-shadow .18s, border-color .18s;
+}
+.course-pill:hover { transform: translateY(-2px); box-shadow: var(--shadow-hover); border-color: #dccbe7; }
+.course-pill i { grid-area: dot; align-self: stretch; width: 4px; border-radius: 4px; height: auto; }
+.course-pill strong { grid-area: code; font-size: 13px; color: var(--text-strong); letter-spacing: .02em; }
+.course-pill span { grid-area: name; color: var(--text-muted); }
+.course-pill b { grid-area: count; align-self: start; color: var(--purple-700); background: var(--purple-100); font-weight: 600; }
+
+/* —— 灵感卡片：图标在左，标题与描述上下排列；标题一行，描述最多两行 —— */
+.suggestion {
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr);
+  grid-template-rows: auto auto;
+  column-gap: 11px;
+  row-gap: 3px;
+  align-items: start;
+  border-color: var(--line);
+  box-shadow: var(--shadow-card);
+}
+.suggestion .suggestion-icon { grid-row: 1 / span 2; align-self: center; }
+.suggestion strong { grid-column: 2; display: flex; justify-content: space-between; gap: 6px; min-width: 0; }
+.suggestion p { grid-column: 2; margin: 0; }
+.suggestion:hover { transform: translateY(-2px); box-shadow: var(--shadow-hover); border-color: #dccbe7; }
+.suggestion strong { font-size: 13px; color: var(--text-strong); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.suggestion p { color: var(--text-muted); -webkit-line-clamp: 2; }
+.suggestion-icon { flex-shrink: 0; }
+
+/* —— 对话气泡：更舒展的行距和留白 —— */
+.message.assistant .bubble { box-shadow: var(--shadow-card); border-color: var(--line); }
+.message.user .bubble { box-shadow: 0 1px 2px rgba(81, 36, 122, .06); }
+
+/* —— 回答中的 Markdown —— */
+.message-text.markdown { white-space: normal; color: var(--text-body); }
+.markdown > :first-child { margin-top: 0; }
+.markdown > :last-child { margin-bottom: 0; }
+.markdown p { margin: 0 0 .7em; }
+.markdown h4 {
+  margin: 1.1em 0 .45em;
+  font-size: 15px;
+  color: var(--text-strong);
+  padding-left: 9px;
+  border-left: 3px solid var(--purple-500);
+  line-height: 1.5;
+}
+.markdown strong { color: var(--text-strong); font-weight: 650; }
+.markdown ul, .markdown ol { margin: .2em 0 .8em; padding-left: 1.4em; }
+.markdown li { margin: .25em 0; padding-left: .2em; }
+.markdown li::marker { color: var(--purple-500); }
+.markdown code {
+  font-family: "SF Mono", Menlo, Consolas, monospace;
+  font-size: .88em;
+  padding: .12em .4em;
+  border-radius: 5px;
+  background: var(--purple-100);
+  color: var(--purple-700);
+}
+.markdown code.math { background: #f3f1ea; color: #5b4a2e; }
+.markdown pre {
+  margin: .6em 0 .9em;
+  padding: 12px 14px;
+  border-radius: 9px;
+  background: #2d2536;
+  overflow-x: auto;
+}
+.markdown pre code { background: none; color: #efe7f5; padding: 0; font-size: 12.5px; }
+.markdown .math-block {
+  margin: .6em 0 .9em;
+  padding: 10px 14px;
+  border-radius: 9px;
+  background: #f7f5ef;
+  border: 1px solid #ece6d6;
+  font-family: "SF Mono", Menlo, Consolas, monospace;
+  font-size: 12.5px;
+  color: #5b4a2e;
+  overflow-x: auto;
+  white-space: pre;
+}
+.markdown blockquote { margin: .6em 0; padding: 6px 12px; border-left: 3px solid #dccbe7; color: var(--text-muted); background: var(--purple-50); border-radius: 0 8px 8px 0; }
+.markdown .table-wrap { overflow-x: auto; margin: .6em 0 .9em; border: 1px solid var(--line); border-radius: 9px; }
+.markdown table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.markdown th { background: var(--purple-50); color: var(--text-strong); font-weight: 600; text-align: left; }
+.markdown th, .markdown td { padding: 8px 12px; border-bottom: 1px solid var(--line); }
+.markdown tr:last-child td { border-bottom: 0; }
+.markdown hr { border: 0; height: 1px; margin: 1em 0; background: linear-gradient(to right, transparent, #dccbe7, transparent); }
+
+/* —— 引用：文件名加页码徽标，悬停显示相关度和摘录 —— */
+.source-list strong { display: block; margin-bottom: 6px; color: var(--purple-600); font-weight: 600; }
+.source-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin: 3px 6px 3px 0;
+  padding: 6px 8px 6px 10px;
+  border-radius: 8px;
+  border-color: var(--line);
+  background: #fff;
+  color: var(--text-body);
+  cursor: help;
+  transition: border-color .15s, box-shadow .15s;
+}
+.source-chip:hover { border-color: #d4bfe2; box-shadow: var(--shadow-card); }
+.source-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 280px; }
+.source-page {
+  flex-shrink: 0;
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--purple-700);
+  background: var(--purple-100);
+  border-radius: 5px;
+  padding: 2px 6px;
+}
+.low-relevance-note { display: flex; align-items: center; gap: 6px; border: 1px solid #f3dfb3; }
+.low-relevance-note::before { content: "!"; display: grid; place-items: center; width: 16px; height: 16px; border-radius: 50%; background: #e7a83a; color: #fff; font-weight: 700; font-size: 11px; flex-shrink: 0; }
+
+/* —— Agent 执行过程：竖向时间线，最后一步表示当前进度 —— */
+.agent-progress { flex-direction: column; flex-wrap: nowrap; gap: 0; margin: 4px 0 14px; padding-left: 2px; }
+.agent-progress span {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  background: none;
+  padding: 5px 0 5px 0;
+  font-size: 12px;
+  color: var(--text-muted);
+  border-radius: 0;
+}
+.agent-progress span::after {
+  content: "";
+  position: absolute;
+  left: 4px;
+  top: 19px;
+  bottom: -5px;
+  width: 1px;
+  background: #e2d6ea;
+}
+.agent-progress span:last-child::after { display: none; }
+.agent-progress i { width: 9px; height: 9px; margin: 0; flex-shrink: 0; background: #cbb5da; box-shadow: 0 0 0 3px #fff; z-index: 1; }
+.agent-progress span:last-child { color: var(--text-strong); font-weight: 600; }
+.agent-progress span:last-child i { background: var(--purple-700); box-shadow: 0 0 0 3px #efe6f5; }
+.agent-progress.finished span:last-child { color: var(--text-muted); font-weight: 400; }
+.agent-progress.finished span i { background: var(--purple-500); box-shadow: 0 0 0 3px #fff; }
+.agent-message .bubble { box-shadow: var(--shadow-card); border-color: var(--line); width: min(640px, 100%); }
+.tool-chip { background: var(--purple-600); border-radius: 6px; }
+
+/* —— 写操作审批卡片 —— */
+.approval-card { background: #fff; border-color: var(--line); border-left-color: var(--purple-700); box-shadow: var(--shadow-card); padding: 12px 14px; }
+.approval-card p { font-weight: 600; color: var(--text-strong); }
+.approval-card ul { list-style: none; padding: 0; margin: 6px 0 10px; display: grid; gap: 4px; }
+.approval-card li { display: grid; grid-template-columns: 120px 1fr; padding: 5px 9px; border-radius: 6px; background: var(--purple-50); }
+.approval-actions button { font-weight: 600; transition: transform .15s, box-shadow .15s; }
+.approval-actions .approve:hover { box-shadow: 0 4px 12px rgba(81, 36, 122, .25); transform: translateY(-1px); }
+.approval-actions .reject:hover { border-color: #cdbbd9; }
+.approval-actions small { color: var(--purple-600); font-weight: 600; }
+
+/* —— 输入框：聚焦时的紫色光晕 —— */
+.composer { transition: border-color .2s, box-shadow .2s; }
+.composer:focus-within { border-color: var(--purple-500); box-shadow: 0 0 0 4px rgba(140, 100, 166, .12), 0 8px 24px rgba(81, 36, 122, .08); }
+.send-button { transition: transform .15s, box-shadow .15s; }
+.send-button:not(:disabled):hover { transform: translateY(-1px); box-shadow: 0 6px 16px rgba(81, 36, 122, .28); }
+
+@media (max-width: 760px) {
+  .source-name { max-width: 170px; }
+  .approval-card li { grid-template-columns: 118px 1fr; }
+  .topbar-mode button strong { white-space: nowrap; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .course-pill, .suggestion, .drop-zone, .send-button, .approval-actions button { transition: none; }
+  .course-pill:hover, .suggestion:hover, .drop-zone:hover { transform: none; }
 }
