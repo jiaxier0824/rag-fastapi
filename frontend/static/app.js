@@ -205,6 +205,51 @@ function cleanAgentAnswer(content) {
     .trim();
 }
 
+// 逐块读取 SSE 响应，每解析出一个事件就交给 onEvent 处理。首次请求和审批后的恢复共用。
+async function readAgentStream(response, onEvent) {
+  if (!response.ok || !response.body) throw new Error('Agent 服务连接失败');
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = '';
+  while (true) {
+    const {value, done} = await reader.read();
+    buffer += decoder.decode(value || new Uint8Array(), {stream: !done});
+    const blocks = buffer.split(/\r?\n\r?\n/);
+    buffer = blocks.pop() || '';
+    for (const block of blocks) {
+      const raw = block.split(/\r?\n/).filter(line => line.startsWith('data:')).map(line => line.slice(5).trim()).join('');
+      if (raw) onEvent(JSON.parse(raw));
+    }
+    if (done) break;
+  }
+}
+
+const APPROVAL_FIELD_LABELS = {course_id: '课程', task: '任务', deadline: '截止日期', daily_study_hours: '每日学习时长（小时）'};
+
+// 写操作执行前由用户确认：显示待执行的工具和参数，返回用户选择（true 确认 / false 取消）。
+function askForApproval(article, approval, toolLabels) {
+  const card = document.createElement('div');
+  card.className = 'approval-card';
+  const calls = (approval.tool_calls || []).map(call => {
+    const fields = Object.entries(call.args || {})
+      .map(([key, value]) => `<li><span>${escapeHtml(APPROVAL_FIELD_LABELS[key] || key)}</span>${escapeHtml(String(value))}</li>`)
+      .join('');
+    return `<div><strong>${escapeHtml(toolLabels[call.name] || call.name)}</strong><ul>${fields}</ul></div>`;
+  }).join('');
+  card.innerHTML = `<p>Agent 准备执行以下操作，确认后才会保存：</p>${calls}<div class="approval-actions"><button type="button" class="approve">确认执行</button><button type="button" class="reject">取消</button></div>`;
+  article.querySelector('.bubble').insertBefore(card, article.querySelector('.message-text'));
+  elements.messages.scrollTop = elements.messages.scrollHeight;
+  return new Promise(resolve => {
+    const decide = approved => {
+      card.querySelectorAll('button').forEach(button => { button.disabled = true; });
+      card.querySelector('.approval-actions').innerHTML = `<small>${approved ? '已确认，正在执行…' : '已取消，不会保存。'}</small>`;
+      resolve(approved);
+    };
+    card.querySelector('.approve').addEventListener('click', () => decide(true));
+    card.querySelector('.reject').addEventListener('click', () => decide(false));
+  });
+}
+
 async function runAgentTask(question) {
   const article = addAgentRun();
   const progress = article.querySelector('.agent-progress');
@@ -223,37 +268,47 @@ async function runAgentTask(question) {
     progress.insertAdjacentHTML('beforeend', `<span><i></i>${escapeHtml(visibleContent)}</span>`);
     elements.messages.scrollTop = elements.messages.scrollHeight;
   };
+  let finalEvent = null;
+  let pendingApproval = null;
+  const toolsCalled = [];
+  const sources = new Map();
+  const handleEvent = event => {
+    if (event.type === 'status') addStatus(event.content);
+    if (event.type === 'content') {
+      responseText += event.content || '';
+      if ((event.content || '').includes('检测到重复或过多的工具调用')) {
+        executionNotes.push('系统已阻止重复工具调用，避免同一任务被重复执行。');
+      }
+    }
+    if (event.type === 'approval_required') pendingApproval = event;
+    if (event.type === 'error') throw new Error(event.content || 'Agent 执行失败');
+    if (event.type === 'done') {
+      finalEvent = event;
+      // 暂停前和恢复后是两次执行，把两段的工具调用和来源合并后展示。
+      toolsCalled.push(...(event.tools_called || []));
+      (event.sources || []).forEach(source => sources.set(source.filename, source));
+    }
+  };
   addStatus('Agent 正在分析任务');
-  const response = await fetch(`${AGENT_API_BASE_URL}/api/agent/chat/stream`, {
+  await readAgentStream(await fetch(`${AGENT_API_BASE_URL}/api/agent/chat/stream`, {
     method: 'POST',
     headers: {'Content-Type': 'application/json'},
     body: JSON.stringify({question, session_id: state.sessionId}),
-  });
-  if (!response.ok || !response.body) throw new Error('Agent 服务连接失败');
-  const reader = response.body.getReader();
-  const decoder = new TextDecoder();
-  let buffer = '';
-  let finalEvent = null;
-  while (true) {
-    const {value, done} = await reader.read();
-    buffer += decoder.decode(value || new Uint8Array(), {stream: !done});
-    const blocks = buffer.split(/\r?\n\r?\n/);
-    buffer = blocks.pop() || '';
-    for (const block of blocks) {
-      const raw = block.split(/\r?\n/).filter(line => line.startsWith('data:')).map(line => line.slice(5).trim()).join('');
-      if (!raw) continue;
-      const event = JSON.parse(raw);
-      if (event.type === 'status') addStatus(event.content);
-      if (event.type === 'content') {
-        responseText += event.content || '';
-        if ((event.content || '').includes('检测到重复或过多的工具调用')) {
-          executionNotes.push('系统已阻止重复工具调用，避免同一任务被重复执行。');
-        }
-      }
-      if (event.type === 'error') throw new Error(event.content || 'Agent 执行失败');
-      if (event.type === 'done') finalEvent = event;
-    }
-    if (done) break;
+  }), handleEvent);
+  while (pendingApproval) {
+    runState.textContent = '等待确认';
+    const approval = pendingApproval;
+    pendingApproval = null;
+    const approved = await askForApproval(article, approval.content, toolLabels);
+    runState.textContent = '执行中';
+    await readAgentStream(await fetch(`${AGENT_API_BASE_URL}/api/agent/chat/resume`, {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({session_id: state.sessionId, approval_id: approval.approval_id, approved}),
+    }), handleEvent);
+  }
+  if (finalEvent) {
+    finalEvent = {...finalEvent, tools_called: [...new Set(toolsCalled)], sources: [...sources.values()]};
   }
   runState.textContent = '已完成';
   runState.classList.add('done');
