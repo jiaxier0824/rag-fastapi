@@ -162,9 +162,10 @@ def test_hybrid_candidates_follow_rrf_top_k(
     service = object.__new__(VectorStoreService)
     service.vector_store = RankedChroma()
     # 两路已有排名固定，只验证融合后的候选选择，不依赖BM25分词或模型。
+    # 全局与限定范围的 BM25 都经由 _rank_with_index 打分，替换它即可固定关键词一路的排名。
     monkeypatch.setattr(
-        service, "_rank_stored_documents",
-        lambda query, stored_data, limit: keyword[:limit],
+        service, "_rank_with_index",
+        lambda query, documents, bm25, limit: keyword[:limit],
     )
     documents, _ = service.search_with_trace(
         query="assignment deadline",
@@ -275,3 +276,65 @@ def test_hybrid_search_merges_vector_and_keyword_results():
         "课程作业会在每周发布。",
         "INFS7410 Project 1 截止时间为 9 月 15 日。",
     ]
+
+
+class CountingChroma:
+    """记录全量读取次数的 Chroma 替身，用于验证 BM25 缓存何时复用、何时重建。"""
+
+    def __init__(self, texts):
+        self.texts = list(texts)
+        self.full_reads = 0
+        self._collection = self
+
+    def count(self):
+        return len(self.texts)
+
+    def get(self, include, where=None):
+        self.full_reads += 1
+        return {"documents": self.texts, "metadatas": [{"source": "a.md"}] * len(self.texts)}
+
+    def add_texts(self, texts, metadatas):
+        self.texts.extend(texts)
+        return [f"id-{index}" for index, _ in enumerate(texts)]
+
+
+def _service_with(store):
+    service = object.__new__(VectorStoreService)
+    service.vector_store = store
+    return service
+
+
+def test_bm25_index_is_reused_while_chunk_count_is_unchanged():
+    store = CountingChroma(["bm25 ranking basics", "dense retrieval", "quiz weights"])
+    service = _service_with(store)
+
+    first = service._keyword_search("bm25 ranking")
+    second = service._keyword_search("quiz weights")
+
+    assert store.full_reads == 1
+    assert first[0].page_content == "bm25 ranking basics"
+    assert second[0].page_content == "quiz weights"
+
+
+def test_bm25_index_rebuilds_when_another_writer_changes_the_count():
+    store = CountingChroma(["bm25 ranking basics", "dense retrieval"])
+    service = _service_with(store)
+    service._keyword_search("bm25")
+
+    store.texts.append("splade learned sparse")  # 模拟其他进程写入
+    results = service._keyword_search("splade")
+
+    assert store.full_reads == 2
+    assert results[0].page_content == "splade learned sparse"
+
+
+def test_bm25_cache_is_invalidated_by_own_writes():
+    store = CountingChroma(["bm25 ranking basics", "dense retrieval"])
+    service = _service_with(store)
+    service._keyword_search("bm25")
+
+    service.add_texts(["tilde expansion"], [{"source": "b.md"}])
+
+    assert service._bm25_cache is None
+    assert service._keyword_search("tilde")[0].page_content == "tilde expansion"
+    assert store.full_reads == 2

@@ -92,11 +92,11 @@ def apply_config(rag_service, config: dict) -> None:
     store = vector_service.vector_store
     # 每次先恢复原始方法，再按配置关闭某一路。
     store.__dict__.pop("similarity_search", None)
-    vector_service.__dict__.pop("_rank_stored_documents", None)
+    vector_service.__dict__.pop("_rank_with_index", None)
     if not config["vector"]:
         store.similarity_search = lambda *args, **kwargs: []
     if not config["bm25"]:
-        vector_service._rank_stored_documents = lambda *args, **kwargs: []
+        vector_service._rank_with_index = lambda *args, **kwargs: []
     settings.rerank_enabled = config["rerank"]
 
 
