@@ -52,7 +52,9 @@ function renderSuggestions() {
     ['☰', '整理复习重点', '根据 INFS7410 资料整理本周复习重点，并注明来源。'],
   ];
   const box = document.querySelector('#suggestions');
-  if (box) box.innerHTML = items.map(([icon, title, question], index) => `<button class="suggestion" data-suggestion-mode="${state.mode}" data-question="${escapeHtml(question)}"><span class="suggestion-icon ${['violet', 'peach', 'green'][index]}">${icon}</span><strong>${title}<span>↗</span></strong><p>${escapeHtml(question)}</p></button>`).join('');
+  // 对话开始后欢迎页已被移除，此时切换模式不需要刷新推荐问题。
+  if (!box) return;
+  box.innerHTML = items.map(([icon, title, question], index) => `<button class="suggestion" data-suggestion-mode="${state.mode}" data-question="${escapeHtml(question)}"><span class="suggestion-icon ${['violet', 'peach', 'green'][index]}">${icon}</span><strong>${title}<span>↗</span></strong><p>${escapeHtml(question)}</p></button>`).join('');
   document.querySelector('#suggestion-title').textContent = state.mode === 'agent' ? '交给 Agent 完成' : '从一个好问题开始';
   document.querySelector('#suggestion-hint').textContent = state.mode === 'agent' ? '选择一个任务示例' : '选择灵感，开始提问';
 }
@@ -201,8 +203,8 @@ async function loadFiles() {
 async function uploadFile(file) {
   if (!file) return;
   const extension = file.name.split('.').pop().toLowerCase();
-  if (!['md', 'txt'].includes(extension)) {
-    showToast('当前仅支持 .md 和 .txt 文件');
+  if (!['md', 'txt', 'pdf'].includes(extension)) {
+    showToast('当前仅支持 .md、.txt 和 .pdf 文件');
     return;
   }
   const data = new FormData();
@@ -222,24 +224,28 @@ async function uploadFile(file) {
   }
 }
 
-// 引用标签：文件名加页码范围；鼠标悬停显示 rerank 相关度和正文摘录，便于用户核对出处。
-function citationChip(source) {
+// 来源卡片（参考 Perplexity 的编号来源）：序号、文件标题、课程与页码、正文摘录；
+// 悬停显示 rerank 相关度和完整文件名，便于用户核对出处。
+function sourceCard(source, index) {
   const pages = Number.isInteger(source.page_start)
-    ? ` · 第 ${source.page_start}${source.page_end > source.page_start ? `–${source.page_end}` : ''} 页`
+    ? `第 ${source.page_start}${source.page_end > source.page_start ? `–${source.page_end}` : ''} 页`
     : '';
+  const meta = [courseOf(source.filename), pages].filter(Boolean).join(' · ');
   const tooltip = [
+    source.filename,
     typeof source.relevance_score === 'number' ? `相关度 ${source.relevance_score.toFixed(2)}` : '',
-    source.excerpt || '',
   ].filter(Boolean).join('\n');
-  return `<span class="source-chip"${tooltip ? ` title="${escapeHtml(tooltip)}"` : ''}><span class="source-name">${escapeHtml(fileTitle(source.filename) || source.filename)}</span>${pages ? `<span class="source-page">${escapeHtml(pages.replace(' · ', ''))}</span>` : ''}</span>`;
+  return `<div class="source-card" title="${escapeHtml(tooltip)}"><span class="source-index">${index + 1}</span><div class="source-body"><span class="source-name">${escapeHtml(fileTitle(source.filename) || source.filename)}</span>${meta ? `<span class="source-meta">${escapeHtml(meta)}</span>` : ''}${source.excerpt ? `<p class="source-excerpt">${escapeHtml(source.excerpt.replace(/^#+\s*/, ''))}</p>` : ''}</div></div>`;
+}
+
+function sourceSection(sources) {
+  return `<div class="source-list"><strong>参考资料 · ${sources.length} 个来源</strong><div class="source-grid">${sources.map(sourceCard).join('')}</div></div>`;
 }
 
 function addMessage(role, text, sources = [], lowRelevance = false) {
   const article = document.createElement('article');
   article.className = `message ${role}`;
-  const sourceMarkup = role === 'assistant' && sources.length
-    ? `<div class="source-list"><strong>↗ 参考资料 · ${sources.length} 个来源</strong>${sources.map(citationChip).join('')}</div>`
-    : '';
+  const sourceMarkup = role === 'assistant' && sources.length ? sourceSection(sources) : '';
   const relevanceNote = role === 'assistant' && lowRelevance
     ? '<p class="low-relevance-note">检索到的资料与问题的相关度较低，回答可能不完整，请核对原始资料。</p>'
     : '';
@@ -345,6 +351,7 @@ async function runAgentTask(question) {
   const meta = article.querySelector('.agent-meta');
   const runState = article.querySelector('.agent-run-title b');
   const statuses = new Set();
+  const startedAt = performance.now();
   const executionNotes = [];
   let responseText = '';
   const toolLabels = {search_course_knowledge: '课程资料检索', create_or_update_study_plan: '创建学习计划', get_study_plan: '读取学习计划', list_study_plans: '列出学习计划', save_learning_preferences: '保存学习偏好'};
@@ -374,7 +381,8 @@ async function runAgentTask(question) {
       finalEvent = event;
       // 暂停前和恢复后是两次执行，把两段的工具调用和来源合并后展示。
       toolsCalled.push(...(event.tools_called || []));
-      (event.sources || []).forEach(source => sources.set(source.filename, source));
+      // 同一文件的不同页码分别保留（与 RAG 模式的引用规则一致）。
+      (event.sources || []).forEach(source => sources.set(`${source.filename}|${source.page_start ?? ''}|${source.page_end ?? ''}`, source));
     }
   };
   addStatus('Agent 正在分析任务');
@@ -404,14 +412,17 @@ async function runAgentTask(question) {
   }
   runState.textContent = '已完成';
   runState.classList.add('done');
-  // 任务结束后，时间线最后一步不再显示为“进行中”。
+  // 任务结束后，时间线折叠成一行摘要（步骤数与用时），点击可展开查看每一步。
   progress.classList.add('finished');
+  const seconds = ((performance.now() - startedAt) / 1000).toFixed(1);
+  const steps = progress.innerHTML;
+  progress.outerHTML = `<details class="agent-steps"><summary><span>执行过程</span><small>${statuses.size} 步 · 用时 ${seconds} 秒</small></summary><div class="agent-progress finished">${steps}</div></details>`;
   answer.classList.add('markdown');
   answer.innerHTML = renderMarkdown(cleanAgentAnswer(responseText) || '任务已执行完成。');
   if (finalEvent) {
     const tools = (finalEvent.tools_called || []).map(tool => toolLabels[tool] || tool);
     const sources = finalEvent.sources || [];
-    meta.innerHTML = `${tools.length ? `<div><strong>调用工具</strong>${tools.map(tool => `<span class="tool-chip">${escapeHtml(tool)}</span>`).join('')}</div>` : ''}${sources.length ? `<div><strong>参考资料</strong>${sources.map(source => `<span class="source-chip">${escapeHtml(source.filename)}</span>`).join('')}</div>` : ''}${executionNotes.length ? `<details class="run-details"><summary>查看执行详情</summary><p>${executionNotes.map(escapeHtml).join('<br>')}</p></details>` : ''}${finalEvent.trace_id ? `<small>TRACE · ${escapeHtml(finalEvent.trace_id.slice(0, 12))}</small>` : ''}`;
+    meta.innerHTML = `${sources.length ? sourceSection(sources) : ''}${tools.length ? `<div class="tool-row"><strong>调用工具</strong>${tools.map(tool => `<span class="tool-chip">${escapeHtml(tool)}</span>`).join('')}</div>` : ''}${executionNotes.length ? `<details class="run-details"><summary>查看执行详情</summary><p>${executionNotes.map(escapeHtml).join('<br>')}</p></details>` : ''}${finalEvent.trace_id ? `<small>TRACE · ${escapeHtml(finalEvent.trace_id.slice(0, 12))}</small>` : ''}`;
   }
 }
 
@@ -490,8 +501,9 @@ elements.form.addEventListener('submit', (event) => { event.preventDefault(); se
 elements.question.addEventListener('keydown', (event) => { if (event.key === 'Enter' && !event.shiftKey && !event.isComposing) { event.preventDefault(); elements.form.requestSubmit(); } });
 elements.messages.addEventListener('click', event => { const button = event.target.closest('.suggestion'); if (button) { setMode(button.dataset.suggestionMode || 'rag'); elements.question.value = button.dataset.question; elements.question.focus(); } });
 elements.newChat.addEventListener('click', () => {
-  state.sessionId = `uq-study-${crypto.randomUUID()}`;
+  // 执行中不切换会话：否则等待审批的任务恢复时会因会话不一致被拒绝。
   if (state.busy) return;
+  state.sessionId = `uq-study-${crypto.randomUUID()}`;
   elements.messages.innerHTML = welcomeMarkup;
   renderCourses();
   setMode(state.mode);

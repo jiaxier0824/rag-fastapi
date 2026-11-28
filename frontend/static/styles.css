@@ -2356,3 +2356,115 @@ a {
   .course-pill, .suggestion, .drop-zone, .send-button, .approval-actions button { transition: none; }
   .course-pill:hover, .suggestion:hover, .drop-zone:hover { transform: none; }
 }
+
+/* ==========================================================================
+   版式优化 v2（2026-11-28）
+   参考 ChatGPT / Claude 的居中阅读栏、Perplexity 的编号来源卡片、
+   “已思考 N 秒”式的可折叠执行过程。UQ 紫色 #51247a 与暖白底色保持不变。
+   ========================================================================== */
+
+:root { --column: 820px; }
+
+/* —— 居中阅读栏：消息、欢迎页、输入框使用同一宽度，左右对齐 —— */
+.messages > .message,
+.messages > .welcome-card,
+.messages > .typing {
+  max-width: var(--column);
+  margin-left: auto;
+  margin-right: auto;
+}
+.composer, .composer-footnote { max-width: var(--column); margin-left: auto; margin-right: auto; }
+.message.assistant .bubble, .agent-message .bubble { flex: 1; width: auto; max-width: none; min-width: 0; }
+.message.user .bubble { max-width: 75%; }
+
+/* —— 首页校园横幅：压缩高度，把课程和推荐问题留在第一屏 —— */
+.campus-card { min-height: 0; height: 168px; }
+.campus-copy { padding-top: 22px; padding-bottom: 22px; }
+.campus-copy h3 { font-size: 26px; line-height: 1.15; margin: 10px 0 6px; }
+
+/* —— 侧边栏文件名：最多两行，长文件名之间能区分开 —— */
+.file-name {
+  white-space: normal;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  line-height: 1.35;
+  word-break: break-word;
+}
+.file-row { align-items: flex-start; }
+.file-row .file-icon { margin-top: 2px; }
+
+/* —— 编号来源卡片 —— */
+.source-list { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); }
+.source-list > strong { font-size: 12px; letter-spacing: .02em; margin-bottom: 10px; }
+.source-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; }
+.source-card {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--purple-50);
+  cursor: help;
+  min-width: 0;
+  transition: border-color .15s, background .15s, box-shadow .15s;
+}
+.source-card:hover { border-color: #d4bfe2; background: #fff; box-shadow: var(--shadow-card); }
+.source-index {
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 6px;
+  background: var(--purple-700);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+}
+.source-body { display: grid; gap: 2px; min-width: 0; }
+.source-body .source-name { max-width: none; font-size: 12.5px; font-weight: 600; color: var(--text-strong); }
+.source-meta { font-size: 11px; color: var(--purple-600); font-weight: 600; }
+.source-excerpt {
+  margin: 3px 0 0;
+  font-size: 11.5px;
+  line-height: 1.5;
+  color: var(--text-muted);
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+.agent-meta > .source-list { display: block; margin-top: 0; padding-top: 0; border-top: 0; margin-bottom: 12px; }
+
+/* —— Agent 执行过程：完成后折叠成一行摘要 —— */
+.agent-steps { margin: 0 0 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--purple-50); }
+.agent-steps summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  cursor: pointer;
+  list-style: none;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-strong);
+}
+.agent-steps summary::-webkit-details-marker { display: none; }
+.agent-steps summary::before { content: "▸"; color: var(--purple-500); transition: transform .15s; }
+.agent-steps[open] summary::before { transform: rotate(90deg); }
+.agent-steps summary small { margin-left: auto; font-weight: 400; color: var(--text-muted); }
+.agent-steps .agent-progress { margin: 0; padding: 2px 12px 10px 14px; }
+.agent-steps .agent-progress span i { box-shadow: 0 0 0 3px var(--purple-50); }
+
+@media (max-width: 760px) {
+  .message.user .bubble { max-width: 85%; }
+  .campus-card { height: auto; }
+  .source-grid { grid-template-columns: 1fr; }
+}
+
+/* —— 课程筛选：改为自动换行，5 个筛选项（全部 + 4 门课）全部可见，不再藏在横向滚动里 —— */
+.course-filters { flex-wrap: wrap; overflow: visible; mask-image: none; -webkit-mask-image: none; gap: 4px; }
+.course-filters button { padding: 5px 8px; }
