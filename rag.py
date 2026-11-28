@@ -6,6 +6,7 @@
 
 import logging
 import re
+from dataclasses import dataclass
 from hashlib import sha256
 
 from langchain_core.documents import Document
@@ -33,6 +34,17 @@ from stores.vector_store import VectorStoreService
 
 logger = logging.getLogger(__name__)
 
+
+@dataclass(frozen=True)
+class RetrievalResult:
+    """一次检索的完整产物：改写后的检索词、重排前候选、最终上下文与各阶段耗时。"""
+
+    retrieval_query: str
+    candidates: list[Document]
+    documents: list[Document]
+    timing_ms: dict[str, float]
+
+
 def _source_names(documents: list[Document]) -> list[str]:
     """按顺序提取检索或重排阶段出现的来源文件名。"""
     return list(
@@ -42,6 +54,47 @@ def _source_names(documents: list[Document]) -> list[str]:
             if document.metadata.get("source")
         )
     )
+
+
+def _citations(documents: list[Document]) -> list[dict[str, object]]:
+    """把最终上下文整理成引用：文件名、页码范围、相关度分数和一小段摘录。
+
+    每个上下文窗口单独成为一条引用，只有“同一文件且页码范围相同”时才合并（分数取最高）。
+    联调发现：若把同一文件的多个窗口合成一条，页码会变成“第 1-25 页”这种没有意义的范围。
+    摘录去掉上下文标题、文档标题行和页标记，只保留正文开头，方便用户核对。
+    """
+    merged: dict[tuple, dict[str, object]] = {}
+    for document in documents:
+        meta = document.metadata
+        filename = meta.get("source")
+        if not filename:
+            continue
+        key = (filename, meta.get("page_start"), meta.get("page_end"))
+        body = "\n".join(
+            line for line in document.page_content.splitlines()
+            if line.strip()
+            and not line.startswith(("[", "# "))
+            and not re.match(r"^#+\s*Page\s+\d+", line, re.I)
+        )
+        citation = merged.get(key)
+        if citation is None:
+            citation = {"filename": filename, "excerpt": body[:settings.citation_excerpt_chars]}
+            for field in ("page_start", "page_end"):
+                if isinstance(meta.get(field), int):
+                    citation[field] = meta[field]
+            merged[key] = citation
+        score = meta.get("relevance_score")
+        if isinstance(score, (int, float)):
+            citation["relevance_score"] = max(score, citation.get("relevance_score", score))
+    return list(merged.values())
+
+
+def _low_relevance(documents: list[Document]) -> bool | None:
+    """最高相关度分数低于阈值时返回 True；没有 rerank 分数（未启用或已降级）时返回 None。"""
+    scores = [d.metadata["relevance_score"] for d in documents if isinstance(d.metadata.get("relevance_score"), (int, float))]
+    if not scores:
+        return None
+    return max(scores) < settings.rerank_low_relevance_threshold
 
 
 def _chunk_refs(documents: list[Document]) -> list[dict[str, str]]:
@@ -114,22 +167,24 @@ class RagService:
             history_messages_key="history",
         )
 
-    def ask(
+    def retrieve(
         self,
         question: str,
-        session_id: str,
-        trace_id: str,
-        use_history: bool = True,
-    ) -> tuple[str, list[str]]:
-        """完成一次问答，并返回答案和本次实际使用的来源文件名。"""
-        # 只检索一次：同一批 Document 同时用作模型上下文和前端来源。
+        retrieval_query: str | None = None,
+    ) -> RetrievalResult:
+        """执行问答前的完整检索：改写 -> 混合召回 -> 相邻上下文恢复 -> 重排。
+
+        ``ask`` 和离线检索评测共用这一段，保证评测的就是线上同一条检索链路。
+        评测可传入已缓存的 ``retrieval_query``，使不同配置的对比不受改写波动影响。
+        """
         candidate_top_k = (
             settings.retrieval_candidate_top_k
             if settings.rerank_enabled
             else settings.retrieval_top_k
         )
         rewrite_started_at = perf_counter()
-        retrieval_query = self._retrieval_query(question)
+        if retrieval_query is None:
+            retrieval_query = self._retrieval_query(question)
         rewrite_elapsed_ms = round((perf_counter() - rewrite_started_at) * 1000, 2)
         candidates, retrieval_timing = self.vector_service.search_with_trace(
             query=retrieval_query,
@@ -144,6 +199,34 @@ class RagService:
             candidates=candidates,
         )
         rerank_elapsed_ms = round((perf_counter() - rerank_started_at) * 1000, 2)
+
+        return RetrievalResult(
+            retrieval_query=retrieval_query,
+            candidates=candidates,
+            documents=documents,
+            timing_ms={
+                "query_rewrite_ms": rewrite_elapsed_ms,
+                **retrieval_timing,
+                "rerank_ms": rerank_elapsed_ms,
+            },
+        )
+
+    def ask(
+        self,
+        question: str,
+        session_id: str,
+        trace_id: str,
+        use_history: bool = True,
+    ) -> tuple[str, list[dict[str, object]], bool | None]:
+        """完成一次问答，返回答案、引用（文件名、页码、相关度、摘录）和是否低相关。"""
+        # 只检索一次：同一批 Document 同时用作模型上下文和前端来源。
+        retrieval = self.retrieve(question)
+        retrieval_query = retrieval.retrieval_query
+        candidates = retrieval.candidates
+        documents = retrieval.documents
+        retrieval_timing = retrieval.timing_ms
+        rewrite_elapsed_ms = retrieval_timing["query_rewrite_ms"]
+        rerank_elapsed_ms = retrieval_timing["rerank_ms"]
 
         source_filenames = _source_names(documents)
 
@@ -181,11 +264,10 @@ class RagService:
                 "candidate_sources": _source_names(candidates),
                 "candidate_chunks": _chunk_refs(candidates),
                 "sources": source_filenames,
+                "low_relevance": _low_relevance(documents),
                 "final_chunks": _chunk_refs(documents),
                 "timing_ms": {
-                    "query_rewrite_ms": rewrite_elapsed_ms,
                     **retrieval_timing,
-                    "rerank_ms": rerank_elapsed_ms,
                     "generation_ms": generation_elapsed_ms,
                     "total_ms": round(
                         rewrite_elapsed_ms
@@ -198,7 +280,8 @@ class RagService:
             }
         )
 
-        return answer, source_filenames
+        # 返回引用（含页码与分数）而非只有文件名；low_relevance 供前端提醒“资料可能不相关”。
+        return answer, _citations(documents), _low_relevance(documents)
 
     def _retrieval_query(self, question: str) -> str:
         """仅把中文问题翻译成英文检索词；生成答案仍使用原始问题。"""

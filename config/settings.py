@@ -17,7 +17,9 @@ class Settings(BaseSettings):
     upload_dir: str = "./uploads"
 
     # Chroma向量数据库配置
-    chroma_collection_name: str = "rag"
+    # rag_ctx_v1：切片带上下文标题的索引；旧的 "rag" collection 保留用于回退对照。
+    # 切换到新 collection 后需先运行 rebuild_index.py，从 uploads 原文重建切片。
+    chroma_collection_name: str = "rag_ctx_v1"
     chroma_persist_dir: str = "./chroma_db"
 
     # 聊天历史文件配置
@@ -26,6 +28,8 @@ class Settings(BaseSettings):
     # 文本切分配置
     chunk_size: int = 1000
     chunk_overlap: int = 100
+    # 在每个切片正文前加“课程 周次 | 标题”上下文标题（contextual chunk header）。
+    chunk_context_header: bool = True
     separators: list[str] = Field(
         default_factory=lambda: [
             "\n\n",
@@ -52,6 +56,11 @@ class Settings(BaseSettings):
     rerank_model_name: str = "qwen3-rerank"
     rerank_top_n: int = 3
     rerank_timeout_seconds: float = 10.0
+    # 最终上下文的最高 rerank 分数低于该值时，标记 low_relevance，提醒用户“资料可能不相关”。
+    # 校准（evaluation/calibrate_relevance.py）：有答案的 42 题最高分为 0.783~0.966，
+    # 无答案的 7 题为 0.454~0.852。取 0.75 时能标出 4/7 道无答案题，且不误标有答案的题。
+    rerank_low_relevance_threshold: float = 0.75
+    citation_excerpt_chars: int = 160
     dashscope_workspace_id: str | None = None
     dashscope_region: str = "cn-beijing"
     observability_log_path: str = "./logs/rag_requests.jsonl"

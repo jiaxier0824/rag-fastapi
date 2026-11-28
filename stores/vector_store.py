@@ -26,6 +26,17 @@ _ENGLISH_STOPWORDS = frozenset(
 )
 
 
+_PAGE_MARKER = re.compile(r"^#+\s*Page\s+(\d+)\s*$", re.I | re.M)
+
+
+def _window_metadata(metadata: dict, window_text: str) -> dict:
+    """合并后的窗口可能跨越多页：起始页沿用命中切片，结束页取窗口内最后一个页标记。"""
+    pages = [int(number) for number in _PAGE_MARKER.findall(window_text)]
+    if not pages or not isinstance(metadata.get("page_start"), int):
+        return metadata
+    return {**metadata, "page_end": max(pages[-1], metadata.get("page_end", metadata["page_start"]))}
+
+
 class VectorStoreService:
     """集中管理唯一的 Chroma 操作对象。
 
@@ -66,10 +77,12 @@ class VectorStoreService:
         调用 Chroma 后，真正保存的是：文本切片、由 Embedding 得到的向量、metadata 和
         document_id。调用者只拿 document_id 回执，数据本身已经持久化在 chroma_db 中。
         """
-        return self.vector_store.add_texts(
+        document_ids = self.vector_store.add_texts(
             texts=texts,
             metadatas=metadatas
         )
+        self._invalidate_bm25_cache()
+        return document_ids
 
     def delete_by_file_id(self, file_id: str) -> int:
         """删除属于一个原始文件的全部向量切片，并返回删除数量。"""
@@ -85,6 +98,7 @@ class VectorStoreService:
 
         if document_ids:
             self.vector_store.delete(ids=document_ids)
+            self._invalidate_bm25_cache()
 
         return len(document_ids)
 
@@ -165,9 +179,10 @@ class VectorStoreService:
                 first_index = run[0][0]
                 last_index = min(run[-1][0] + 1, len(chunks) - 1)
                 earliest = min(run, key=lambda match: match[1])
+                window_text = "\n".join(chunks[first_index:last_index + 1])
                 windows.append((earliest[1], Document(
-                    page_content="\n".join(chunks[first_index:last_index + 1]),
-                    metadata=earliest[2].metadata,
+                    page_content=window_text,
+                    metadata=_window_metadata(earliest[2].metadata, window_text),
                 )))
         return [document for _, document in sorted(windows, key=lambda item: item[0])]
 
@@ -225,13 +240,40 @@ class VectorStoreService:
         }
 
     def _keyword_search(self, query: str) -> list[Document]:
-        """用 BM25 从当前 Chroma 全量切片中召回包含关键词的内容。"""
-        stored_data = self.vector_store.get(
-            include=["documents", "metadatas"],
+        """用 BM25 从当前 Chroma 全量切片中召回包含关键词的内容。
+
+        全量 BM25 索引只在切片集合变化后重建，而不是每次提问都重新读取、分词、建索引。
+        """
+        documents, bm25 = self._full_bm25_index()
+        return self._rank_with_index(
+            query, documents, bm25, settings.retrieval_keyword_top_k
         )
-        return self._rank_stored_documents(
-            query, stored_data, settings.retrieval_keyword_top_k
+
+    def _full_bm25_index(self) -> tuple[list[Document], BM25Okapi | None]:
+        """返回缓存的全量 BM25 索引；切片总数变化时视为过期并重建。
+
+        本进程内的写入和删除会直接让缓存失效。其他进程（例如另一个 worker）写入后，
+        切片总数会变化，下次查询时也会重建。总数不变的“先删后加”只依赖本进程失效。
+        """
+        collection = getattr(self.vector_store, "_collection", None)
+        # 拿不到计数（例如测试替身）时不缓存，每次重建，行为与改动前一致。
+        count = collection.count() if collection is not None else None
+        cache = getattr(self, "_bm25_cache", None)
+        if count is not None and cache is not None and cache["count"] == count:
+            return cache["documents"], cache["bm25"]
+
+        stored_data = self.vector_store.get(include=["documents", "metadatas"])
+        documents = self._stored_documents(stored_data)
+        bm25 = (
+            BM25Okapi([self._tokenize(document.page_content) for document in documents])
+            if documents
+            else None
         )
+        self._bm25_cache = {"count": count, "documents": documents, "bm25": bm25}
+        return documents, bm25
+
+    def _invalidate_bm25_cache(self) -> None:
+        self._bm25_cache = None
 
     def _explicit_source_search(
         self, query: str, source_hint: str | None = None, top_k: int = 6
@@ -282,11 +324,9 @@ class VectorStoreService:
             top_k=top_k,
         )
 
-    def _rank_stored_documents(
-        self, query: str, stored_data: dict, top_k: int
-    ) -> list[Document]:
-        """只在明确指定的资料内做 BM25，和限定范围的向量召回互补。"""
-        documents = [
+    @staticmethod
+    def _stored_documents(stored_data: dict) -> list[Document]:
+        return [
             Document(page_content=text, metadata=metadata or {})
             for text, metadata in zip(
                 stored_data.get("documents") or [],
@@ -294,13 +334,29 @@ class VectorStoreService:
             )
             if text
         ]
+
+    def _rank_stored_documents(
+        self, query: str, stored_data: dict, top_k: int
+    ) -> list[Document]:
+        """只在明确指定的资料内做 BM25，和限定范围的向量召回互补。"""
+        documents = self._stored_documents(stored_data)
         if not documents:
             return []
-        tokenized = [self._tokenize(document.page_content) for document in documents]
+        bm25 = BM25Okapi([self._tokenize(document.page_content) for document in documents])
+        return self._rank_with_index(query, documents, bm25, top_k)
+
+    def _rank_with_index(
+        self,
+        query: str,
+        documents: list[Document],
+        bm25: BM25Okapi | None,
+        top_k: int,
+    ) -> list[Document]:
+        """用已建好的 BM25 索引给文档打分，返回得分大于 0 的前 top_k 个。"""
         query_tokens = self._tokenize(query)
-        if not query_tokens:
+        if bm25 is None or not documents or not query_tokens:
             return []
-        scores = BM25Okapi(tokenized).get_scores(query_tokens)
+        scores = bm25.get_scores(query_tokens)
         ranking = sorted(range(len(scores)), key=lambda index: scores[index], reverse=True)
         return [
             documents[index]

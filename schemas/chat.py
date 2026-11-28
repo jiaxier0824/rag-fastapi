@@ -25,6 +25,10 @@ class SourceReference(BaseModel):
     filename: str = Field(
         description="本次回答使用的知识库来源文件名"
     )
+    page_start: int | None = Field(default=None, description="引用内容的起始页码")
+    page_end: int | None = Field(default=None, description="引用内容的结束页码")
+    relevance_score: float | None = Field(default=None, description="rerank 相关度分数，0 到 1")
+    excerpt: str | None = Field(default=None, description="引用内容的正文摘录，便于核对")
 
 
 class ChatResponse(BaseModel):
@@ -40,4 +44,8 @@ class ChatResponse(BaseModel):
     sources: list[SourceReference] = Field(
         default_factory=list,
         description="本次回答使用的知识库来源"
+    )
+    low_relevance: bool | None = Field(
+        default=None,
+        description="最高相关度低于阈值时为 true，提示资料可能不相关；未启用 rerank 时为空",
     )

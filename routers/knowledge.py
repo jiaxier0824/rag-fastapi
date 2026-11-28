@@ -4,6 +4,10 @@ Router 的边界是 HTTP：接收 multipart 文件、校验参数、把 Service 
 它不直接操作 MySQL、文件系统或 Chroma，避免接口层长成难维护的业务脚本。
 """
 
+import asyncio
+from pathlib import Path
+
+from document_parser import PdfParseError, pdf_to_markdown
 from fastapi import (
     APIRouter,
     Depends,
@@ -43,18 +47,19 @@ async def upload_knowledge(
     ),
     db: AsyncSession = Depends(get_db)
 ) -> KnowledgeUploadResponse:
-    """接收 txt/md 文件，校验后交给 KnowledgeFileService 完成上传。"""
+    """接收 txt/md/pdf 文件，校验后交给 KnowledgeFileService 完成上传。"""
     # Router 只做 HTTP 输入/输出处理；上传、查重、三处存储由 Service 负责。
     filename = file.filename or "unknown.txt"
 
-    # 当前解析链只支持 UTF-8 文本；PDF、Word 等格式需要先增加专门解析器。
+    # txt/md 按 UTF-8 解码；pdf 先经 document_parser 转成带页标记的 Markdown。
     if not filename.lower().endswith((
         ".txt",
-        ".md"
+        ".md",
+        ".pdf",
     )):
         raise HTTPException(
             status_code=400,
-            detail="目前只支持txt和md文件"
+            detail="目前只支持txt、md和pdf文件"
         )
 
     # bytes 用于 MD5 和保存原始文件；解码后的 str 用于切分与向量化。
@@ -66,15 +71,24 @@ async def upload_knowledge(
             detail="上传的文件不能为空"
         )
 
-    try:
-        content_text = content_bytes.decode(
-            "utf-8"
-        )
-    except UnicodeDecodeError as error:
-        raise HTTPException(
-            status_code=400,
-            detail="文件必须使用UTF-8编码"
-        ) from error
+    if filename.lower().endswith(".pdf"):
+        # PDF 解析是 CPU 密集的阻塞操作，放到线程中执行，避免阻塞事件循环。
+        try:
+            content_text = await asyncio.to_thread(
+                pdf_to_markdown, content_bytes, Path(filename).stem
+            )
+        except PdfParseError as error:
+            raise HTTPException(status_code=400, detail=str(error)) from error
+    else:
+        try:
+            content_text = content_bytes.decode(
+                "utf-8"
+            )
+        except UnicodeDecodeError as error:
+            raise HTTPException(
+                status_code=400,
+                detail="文件必须使用UTF-8编码"
+            ) from error
 
     # Depends 已注入缓存的 Service，以及当前请求专属的数据库 Session。
     file_record, created = await service.upload_file(

@@ -1,0 +1,37 @@
+[
+  {
+    "id": "unans_infs7203_xgboost_lr",
+    "question": "INFS7203 第 3 周课件中，XGBoost 的默认学习率是多少？",
+    "absence_check": "uploads 中 grep 'XGBoost' 与 'learning rate' 均为 0 个文件"
+  },
+  {
+    "id": "unans_infs7410_kafka",
+    "question": "INFS7410 课件推荐怎样用 Kafka 部署检索系统的消息队列？",
+    "absence_check": "uploads 中 grep 'Kafka' 为 0 个文件"
+  },
+  {
+    "id": "unans_deco6500_hackathon",
+    "question": "DECO6500 课程举办的 hackathon 一等奖奖金是多少？",
+    "absence_check": "uploads 中 grep 'hackathon' 为 0 个文件"
+  },
+  {
+    "id": "unans_uq_parking",
+    "question": "UQ St Lucia 校区学生停车每天收费多少钱？",
+    "absence_check": "uploads 中 grep 'parking' 为 0 个文件"
+  },
+  {
+    "id": "unans_infs7410_colbert_params",
+    "question": "INFS7410 第 5 周课件里 ColBERT 模型有多少参数？",
+    "absence_check": "ColBERT 出现在 2 个文件中，但没有任何 'N million/M parameters' 形式的参数量"
+  },
+  {
+    "id": "unans_deco6500_a2_word_limit",
+    "question": "DECO6500 A2 Collaborative Evaluation Inquiry 报告的字数上限是多少？",
+    "absence_check": "uploads 中没有任何 'N words' / 'N-word' 形式的字数限制"
+  },
+  {
+    "id": "unans_reit6811_min_references",
+    "question": "REIT6811 课件规定文献综述至少要引用多少篇参考文献？",
+    "absence_check": "uploads 中没有 'at least N references/sources/citations' 形式的要求"
+  }
+]

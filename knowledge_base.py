@@ -1,11 +1,53 @@
 """知识文本的切分与 Chroma 写入协调层。"""
 
+import re
 from datetime import datetime
+from pathlib import Path
 
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 
 from config.settings import settings
 from stores.vector_store import VectorStoreService
+
+
+def build_chunk_header(filename: str) -> str:
+    """由文件名生成切片的上下文标题。
+
+    规范化课件名 ``DECO6500_Week07_What_The_Evidence_Can_Tell_You.md`` 会变成
+    ``[DECO6500 Week07 | What The Evidence Can Tell You]``；其他文件名退化为 ``[文件名]``。
+    切片单独看时常缺少“属于哪门课、哪一周”，把标题写进正文后，向量和 BM25 都能利用它。
+    """
+    parts = Path(filename).stem.split("_")
+    if len(parts) >= 3 and re.fullmatch(r"[A-Za-z]{3,4}\d{4}", parts[0]):
+        return f"[{parts[0]} {parts[1]} | {' '.join(parts[2:])}]"
+    return f"[{Path(filename).stem.replace('_', ' ')}]"
+
+
+_PAGE_MARKER = re.compile(r"^#+\s*Page\s+(\d+)\s*$", re.I | re.M)
+
+
+def chunk_page_ranges(chunks: list[str]) -> list[tuple[int | None, int | None]]:
+    """按切片顺序推算每个切片覆盖的页码范围 (page_start, page_end)。
+
+    课件由 PDF 转成 Markdown，每页以 ``## Page N`` 开头。切片若以页标记开头，起始页就是该页；
+    否则起始页沿用上一个切片结束时所在的页。文件里没有页标记时返回 (None, None)。
+    """
+    ranges: list[tuple[int | None, int | None]] = []
+    current: int | None = None
+    for chunk in chunks:
+        pages = [int(number) for number in _PAGE_MARKER.findall(chunk)]
+        starts_with_marker = bool(pages) and _PAGE_MARKER.match(chunk.lstrip()) is not None
+        start = pages[0] if starts_with_marker else (current if current is not None else (pages[0] if pages else None))
+        if pages:
+            current = pages[-1]
+        ranges.append((start, current if current is not None else start))
+    return ranges
+
+
+def page_metadata(page_range: tuple[int | None, int | None]) -> dict[str, int]:
+    """Chroma 的 metadata 不接受 None，没有页码时不写这两个字段。"""
+    start, end = page_range
+    return {} if start is None else {"page_start": start, "page_end": end}
 
 
 class KnowledgeBaseService:
@@ -51,6 +93,13 @@ class KnowledgeBaseService:
         # 一个文件只有一个 file_id；它的每个 chunk 都带上该 file_id，
         # 因而删除文件时可以从 Chroma 精确删除对应的全部 chunks。
         knowledge_chunks = self.split_text(data)
+        # 在加标题之前推算页码：标题行不含页标记，但先算更直观。
+        page_ranges = chunk_page_ranges(knowledge_chunks)
+        # 先切分再加标题：切片边界与切片数不变，MySQL 中的 chunk_count 口径保持一致。
+        # 2026-11 切片实验中，此做法使 42 题检索成功由 36 提升到 39，且未引入新失败。
+        if settings.chunk_context_header:
+            header = build_chunk_header(filename)
+            knowledge_chunks = [f"{header}\n{chunk}" for chunk in knowledge_chunks]
 
         # metadata 会跟随每一个 chunk 保存。source 用于回答时标识来源，file_id 用于删除。
         metadata = {
@@ -69,7 +118,7 @@ class KnowledgeBaseService:
             texts=knowledge_chunks,
             # 顺序号让后续检索能恢复相邻切片，PDF 等非 Markdown 原件也适用。
             metadatas=[
-                {**metadata, "chunk_index": index}
+                {**metadata, "chunk_index": index, **page_metadata(page_ranges[index])}
                 for index, _ in enumerate(knowledge_chunks)
             ]
         )

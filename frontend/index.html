@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#51247a"><title>Study Space · UQ 学习工作台</title><link rel="stylesheet" href="/static/styles.css?v=20260910-simple"></head>
+<html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#51247a"><title>Study Space · UQ 学习工作台</title><link rel="stylesheet" href="/static/styles.css?v=20261128-ui-v2e"></head>
 <body><main class="app-shell">
 <aside class="sidebar" id="library-panel" aria-label="课程资料库">
  <a class="brand" href="/"><span class="brand-mark">s<span>✦</span></span><span><strong>Study Space.</strong><small>YOUR PERSONAL LEARNING SPACE</small></span></a>
@@ -8,7 +8,7 @@
  <label class="library-search"><span aria-hidden="true">⌕</span><input id="file-search" type="search" placeholder="搜索课程或文件名" aria-label="搜索资料文件名"></label>
  <div class="course-filters" aria-label="按课程筛选资料"><button class="active" data-course="" aria-pressed="true">全部</button></div>
  <div id="file-list" class="file-list" aria-live="polite"><p class="muted">正在读取你的资料…</p></div>
- <section class="upload-card"><label class="drop-zone" id="drop-zone" for="file-input"><input id="file-input" type="file" accept=".md,.txt,text/plain,text/markdown"><span class="upload-icon">＋</span><strong>添加课程资料</strong><small>点击或拖入文件 · MD / TXT</small></label></section>
+ <section class="upload-card"><label class="drop-zone" id="drop-zone" for="file-input"><input id="file-input" type="file" accept=".md,.txt,.pdf,text/plain,text/markdown,application/pdf"><span class="upload-icon">＋</span><strong>添加课程资料</strong><small>点击或拖入文件 · MD / TXT / PDF</small></label></section>
  <footer class="sidebar-footer"><span class="status-dot"></span><span id="service-status">正在连接知识库…</span><span class="footer-spark">✦</span></footer>
 </aside>
 <button id="library-backdrop" class="library-backdrop" aria-label="关闭资料库" hidden></button>
@@ -23,4 +23,4 @@
   <div id="suggestions" class="suggestions"></div>
  </article></div>
  <div class="composer-wrap"><form id="chat-form" class="composer"><label class="sr-only" for="question-input">向课程资料提问</label><textarea id="question-input" rows="2" maxlength="2000" placeholder="今天想弄懂什么？问问你的课程资料…"></textarea><div class="composer-bottom"><span class="knowledge-mode"><span>✦</span> <b id="composer-mode-title">知识库问答</b><span class="mode-divider">|</span><span id="composer-mode-hint" class="composer-hint">从已上传资料中寻找答案</span></span><button id="send-button" class="send-button" type="submit" aria-label="发送问题"><span id="send-label">发送</span><span>↑</span></button></div></form><div class="composer-footnote"><span id="mode-footnote">RAG 直接调用检索服务 · Agent 会展示工具调用过程</span><span>Enter 发送 · Shift + Enter 换行</span></div></div>
-</section></main><div id="toast" class="toast" role="status"></div><script src="/static/app.js?v=20260910-simple"></script></body></html>
+</section></main><div id="toast" class="toast" role="status"></div><script src="/static/app.js?v=20261128-ui-v2e"></script></body></html>

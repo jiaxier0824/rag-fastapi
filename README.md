@@ -2,29 +2,31 @@
 
 [![RAG tests](https://github.com/jiaxier0824/rag-fastapi/actions/workflows/test.yml/badge.svg)](https://github.com/jiaxier0824/rag-fastapi/actions/workflows/test.yml)
 
-一个面向课程资料的 RAG 知识库服务。支持上传 Markdown/TXT 文件、向量检索、带会话历史的问答，以及同时展示 RAG 与 Agent 能力的学习工作台。
+一个面向课程资料的 RAG 知识库服务。支持上传 PDF/Markdown/TXT 文件、混合检索与精排、带页码引用的问答，以及同时展示 RAG 与 Agent 能力的学习工作台；配有离线检索评测、回答质量评测和拒答评测。
 
 它是独立服务；另一个 `RAG Agent FastAPI` 项目通过 HTTP 调用本服务，把知识库检索作为 Agent 工具。
 
 ## 核心能力
 
-- 上传 UTF-8 编码的 `.txt` 和 `.md` 课程资料
-- 文本切分后使用 `text-embedding-v4` 生成向量
+- 上传 `.pdf`、`.txt` 和 `.md` 课程资料；PDF 经自研解析器转成 Markdown：有边框的表格转为 Markdown 表格，多栏页面逐栏阅读，并清理浏览器打印的页眉
+- 文本切分后，在每个切片前加上下文标题（`[课程 周次 | 标题]`），再用 `text-embedding-v4` 生成向量
 - Chroma 持久化向量数据库，结合向量检索与 BM25 关键词检索
 - RRF 按两路排名累加得分、去重并直接取 Top-K；可选 `qwen3-rerank` 二次精排，不再按检索路线分配保留名额
 - MySQL 保存知识文件元数据
 - 文件原文、MySQL 记录、Chroma 切片三处同步管理
 - MD5 内容去重，避免重复上传相同资料
 - 基于 `qwen-flash` 的 RAG 问答
-- 返回回答引用的来源文件名，便于用户追溯资料来源
+- 返回带**页码、rerank 相关度和正文摘录**的引用；检索资料与问题相关度低时返回 `low_relevance` 提醒
+- 全量 BM25 索引按切片总数缓存，不再每次提问都重新构建
 - 请求级 `trace_id` 与 JSONL 调用链日志，记录检索、重排、生成耗时和来源
 - 基于 `session_id` 的多轮对话历史
-- FastAPI 接口文档与 UQ 风格学习工作台
-- 在同一前端切换 RAG 直接问答和 Agent 任务执行，并实时展示 Agent 状态、工具调用、来源与 trace
+- FastAPI 接口文档与 UQ 风格学习工作台：居中阅读栏、编号来源卡片（课程、页码、摘录）、安全的 Markdown 渲染
+- 在同一前端切换 RAG 直接问答和 Agent 任务执行：实时展示 Agent 执行步骤（完成后折叠为“N 步 · 用时”）、写操作审批卡片、工具调用、来源与 trace
+- 三处存储对账脚本 `sync_file_records.py`：以 Chroma 和原文件为准修复 MySQL 文件记录
 
 ## 技术栈
 
-Python、FastAPI、LangChain、通义千问、Chroma、MySQL、SQLAlchemy、Docker。
+Python、FastAPI、LangChain、通义千问（qwen-flash、text-embedding-v4、qwen3-rerank）、Chroma、BM25、MySQL、SQLAlchemy、pdfplumber、Docker。
 
 ## 架构
 
@@ -44,9 +46,9 @@ flowchart LR
     RAG --> LLM["通义千问"]
 ```
 
-上传链路：文件校验 → MD5 去重 → 原文件保存 → MySQL 建立文件记录 → 文本切分 → 向量写入 Chroma。
+上传链路：文件校验 → （PDF 解析为 Markdown）→ MD5 去重 → 原文件保存 → MySQL 建立文件记录 → 文本切分 → 推算页码、加上下文标题 → 向量写入 Chroma。
 
-问答链路：用户问题 → 向量检索 + BM25 关键词检索 → RRF 融合 → 合并同文件连续切片以恢复上下文 → `qwen3-rerank` 精排 → 组装提示词与会话历史 → 大语言模型生成回答与来源文件名。
+问答链路：用户问题 → 中文问题改写为英文检索词 → 向量检索 + BM25 关键词检索 → RRF 融合 → 合并同文件连续切片以恢复上下文 → `qwen3-rerank` 精排 → 组装提示词与会话历史 → 大语言模型生成回答 → 返回带页码与相关度的引用。
 
 ## 本地配置
 
@@ -99,7 +101,7 @@ uvicorn api:app --reload --port 8000
 
 ## 主要接口
 
-- `POST /api/knowledge/upload`：上传 `.txt` 或 `.md` 资料
+- `POST /api/knowledge/upload`：上传 `.pdf`、`.txt` 或 `.md` 资料
 - `GET /api/knowledge/files`：分页查看资料
 - `DELETE /api/knowledge/files/{file_id}`：删除资料及关联向量
 - `POST /api/rag/chat`：基于知识库进行问答
@@ -146,6 +148,15 @@ docker compose down -v
 
 注意：最后这条命令会删除数据库卷中的数据。
 
+## 维护脚本
+
+| 脚本 | 用途 |
+|---|---|
+| `python rebuild_index.py` | 从 `uploads/` 原文重建切片，写入新的 Chroma collection（例如切换切片方案后）；`--backfill-pages` 只给已有切片补写页码，不重新向量化 |
+| `python sync_file_records.py` | 对照 Chroma、`uploads/` 和 MySQL 三处存储，打印需要补建的文件记录和孤儿记录；加 `--apply` 写入，再加 `--prune` 删除孤儿记录 |
+
+`sync_file_records.py` 默认只读。课件绕过上传接口直接导入 Chroma 后，资料库列表会缺记录，此时运行它即可对齐（2026-11-28 用它补了 41 条记录、清理了 5 条孤儿记录，见[优化记录](docs/optimization-log.md)）。
+
 ## 验收与测试
 
 安装依赖后运行：
@@ -154,14 +165,35 @@ docker compose down -v
 pytest -q
 ```
 
-测试会用 Fake Service 替代 MySQL、Chroma 和大模型，验证健康检查、上传、分页列表、删除、问答接口的请求与响应契约。真实环境验收时，再使用网页或 `/docs` 完整执行一次“上传 → 提问 → 删除”的链路。
+测试会用 Fake Service 替代 MySQL、Chroma 和大模型，共 48 个测试，覆盖接口契约、混合检索与 RRF、BM25 缓存、上下文窗口、页码推算、引用与低相关度判断、PDF 解析（测试中现场生成 PDF）、三处存储对账规则等。真实环境验收时，再使用网页或 `/docs` 完整执行一次“上传 → 提问 → 删除”的链路。
+
+## 评测
+
+评测脚本都在 `evaluation/` 下，均调用线上同一条检索链路（`RagService.retrieve`）：
+
+| 脚本 | 评什么 | 当前结果（`rag_ctx_v1` 索引，开启 rerank） |
+|---|---|---|
+| `retrieval_eval.py` | 42 道知识题的检索是否找到证据，并对比“只用向量 / 只用 BM25 / 混合 / 混合 + rerank” | 检索成功 **40/42**（基线 36/42）；剩下 2 题的期望关键词在原文中不存在 |
+| `chunk_experiment.py` | 5 种切片方案的控制变量实验 | 加上下文标题：36 → 39/42；500 字切片降到 26/42 |
+| `answer_eval.py` | LLM-as-judge 逐条判定回答的完整度与忠实度，裁判引用的证据必须能在原文中找到 | 41/42 完全答全，忠实度平均 0.956 |
+| `refusal_eval.py` | 7 道资料中没有答案的问题，是否明确拒答而不编造 | **7/7** 正确拒答 |
+| `calibrate_relevance.py` | 有答案与无答案两组问题的最高 rerank 分数分布，用于定低相关度阈值 | 阈值 0.75：无答案题标出 4/7，有答案题零误标 |
+
+以上题集同时用于调优，数字只说明在这套题上的变化，不能外推为未知问题上的准确率。每一步的问题、改动、调用链、数据和限制见[优化记录](docs/optimization-log.md)。
 
 ## 后续迭代
 
-- 支持 PDF、Word 等更多文档格式
-- 在人工确认后扩展更大规模、更多难例的检索评测集
+- 支持 Word、PPTX 和扫描件（OCR）；无边框表格重建为结构化表格
+- 在人工确认后扩展更大规模、更多难例的检索评测集，并拆分独立的测试集
 - 作为独立 RAG 服务接入更多 Agent 工具
 
-## 收尾版本验证
+## 端到端验证
 
-2026-10-18 选定的收尾版本已通过真实 Agent → MCP → RAG HTTP 链路执行 51 题，自动综合规则通过 44/51（86.3%）。原评分和已知失败保持不变，后续实验未合入该版本。详细方法、限制及版本选择见[收尾验证说明](docs/validation-2026-10-18.md)。
+通过真实的 Agent → MCP → RAG HTTP 链路执行同一套 51 题（题目和评分规则不变）：
+
+| 版本 | 自动规则通过 | 平均耗时 |
+|---|---|---|
+| 2026-10-18 收尾版本 | 44/51（86.3%） | 12.66 秒 |
+| 2026-11-27 升级后（本仓库检索与引用 + Agent 仓库的子 Agent 证据自检） | **49/51**（96.1%） | 17.80 秒 |
+
+耗时增加主要来自 Agent 端每次检索后多一次证据评估的模型调用。51 题同样参与了调优，这是规则通过率，不等于通用问答准确率。旧版本的方法与限制见[收尾验证说明](docs/validation-2026-10-18.md)，升级后的分析见 Agent 仓库的 `docs/optimization-log.md`。

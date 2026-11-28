@@ -65,8 +65,19 @@ class RerankService:
             response.raise_for_status()
             result_items = response.json().get("results", [])
 
+            # 保留 rerank 给出的相关度分数，用于引用展示和低相关度判断。
+            # 复制 Document 而不是修改候选本身，避免分数串到其他请求或缓存里。
             reranked_documents = [
-                candidates[item["index"]]
+                Document(
+                    page_content=candidates[item["index"]].page_content,
+                    metadata={
+                        **candidates[item["index"]].metadata,
+                        **(
+                            {"relevance_score": float(item["relevance_score"])}
+                            if isinstance(item.get("relevance_score"), (int, float)) else {}
+                        ),
+                    },
+                )
                 for item in result_items
                 if isinstance(item.get("index"), int)
                 and 0 <= item["index"] < len(candidates)
