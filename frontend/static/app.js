@@ -30,12 +30,18 @@ function renderCourses() {
 function fileTitle(filename) {
   return filename.replace(/\.(md|txt|pdf)$/i, '').replace(/^[A-Za-z]{4}\d{4}[_ -]*/, '').replace(/(Week|Lecture)(\d+)/g, '$1 $2 ·').replaceAll('_', ' ');
 }
+// 已完成的文件不显示状态；处理中、失败等状态在文件信息后面标出。
+function fileStatusLabel(status) {
+  const labels = { processing: '处理中', failed: '处理失败', deleting: '删除中', delete_failed: '删除失败' };
+  return labels[status] ? ` · ${labels[status]}` : '';
+}
+
 function renderFiles() {
   const term = searchInput.value.trim().toLowerCase();
   const matched = state.files.filter(file => file.filename.toLowerCase().includes(term) && (!state.course || courseOf(file.filename) === state.course));
   const collapsed = !state.showAllFiles && !state.course && !term;
   const files = collapsed ? matched.slice(0, 6) : matched;
-  const rows = files.map(file => `<div class="file-row"><span class="file-icon type-${escapeHtml((file.filename.split('.').pop() || 'txt').toLowerCase())}">${(file.filename.split('.').pop() || 'txt').toUpperCase()}</span><div class="file-info"><div class="file-name" title="${escapeHtml(file.filename)}">${escapeHtml(fileTitle(file.filename))}</div><div class="file-meta">${courseOf(file.filename)} · ${formatSize(file.file_size)}</div></div><button class="delete-file" type="button" data-file-id="${escapeHtml(file.file_id)}" data-filename="${escapeHtml(file.filename)}" aria-label="删除 ${escapeHtml(file.filename)}">×</button></div>`).join('');
+  const rows = files.map(file => `<div class="file-row"><span class="file-icon type-${escapeHtml((file.filename.split('.').pop() || 'txt').toLowerCase())}">${(file.filename.split('.').pop() || 'txt').toUpperCase()}</span><div class="file-info"><div class="file-name" title="${escapeHtml(file.filename)}">${escapeHtml(fileTitle(file.filename))}</div><div class="file-meta">${courseOf(file.filename)} · ${formatSize(file.file_size)}${fileStatusLabel(file.status)}</div></div><button class="delete-file" type="button" data-file-id="${escapeHtml(file.file_id)}" data-filename="${escapeHtml(file.filename)}" aria-label="删除 ${escapeHtml(file.filename)}">×</button></div>`).join('');
   const more = collapsed && matched.length > files.length ? `<button class="show-all-files" type="button" data-toggle-files>查看全部 ${matched.length} 份资料 ↓</button>` : '';
   elements.fileList.innerHTML = rows ? rows + more : '<p class="muted">没有匹配的资料。试试其他课程或文件名。</p>';
 }
@@ -216,12 +222,32 @@ async function uploadFile(file) {
     if (!response.ok) throw new Error(result.detail || '上传失败');
     showToast(result.message);
     await loadFiles();
+    // 202 表示已接收、正在后台解析和入库：按 file_id 轮询，直到完成或失败。
+    if (result.status === 'processing') {
+      const record = await waitForProcessing(result.file_id);
+      showToast(record.status === 'completed'
+        ? `「${fileTitle(record.filename)}」已写入知识库（${record.chunk_count} 个片段）`
+        : `「${fileTitle(record.filename)}」处理失败：${record.error_message || '请稍后重试'}`);
+      await loadFiles();
+    }
   } catch (error) {
     showToast(error.message);
   } finally {
     elements.dropZone.classList.remove('drag-over');
     elements.fileInput.value = '';
   }
+}
+
+// 每 1.5 秒查询一次处理状态，最多等 5 分钟（大 PDF 的解析和向量化可能较慢）。
+async function waitForProcessing(fileId) {
+  for (let attempt = 0; attempt < 200; attempt += 1) {
+    await new Promise(resolve => setTimeout(resolve, 1500));
+    const response = await fetch(`/api/knowledge/files/${encodeURIComponent(fileId)}`);
+    if (!response.ok) throw new Error('无法查询处理进度');
+    const record = await response.json();
+    if (record.status !== 'processing') return record;
+  }
+  throw new Error('处理时间较长，请稍后刷新资料列表查看结果');
 }
 
 // 来源卡片（参考 Perplexity 的编号来源）：序号、文件标题、课程与页码、正文摘录；

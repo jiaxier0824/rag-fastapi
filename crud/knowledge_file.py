@@ -131,3 +131,41 @@ async def delete_file(
     """把 ORM 记录标记为删除并 flush；最终 commit 仍由 Service 执行。"""
     await db.delete(file_record)
     await db.flush()
+
+
+async def list_completed_by_filename(
+    db: AsyncSession,
+    filename: str
+) -> list[KnowledgeFile]:
+    """同名且已完成入库的全部版本，按自增 id 从旧到新排列。"""
+    statement = (
+        select(KnowledgeFile)
+        .where(
+            KnowledgeFile.filename == filename,
+            KnowledgeFile.status == "completed",
+        )
+        .order_by(KnowledgeFile.id)
+    )
+    result = await db.execute(statement)
+    return list(result.scalars().all())
+
+
+async def list_files_by_status(
+    db: AsyncSession,
+    status: str
+) -> list[KnowledgeFile]:
+    """按状态查询，例如服务启动时找出上次中断、仍停在 processing 的上传。"""
+    statement = select(KnowledgeFile).where(KnowledgeFile.status == status)
+    result = await db.execute(statement)
+    return list(result.scalars().all())
+
+
+async def list_completed_file_ids(db: AsyncSession) -> list[str]:
+    """当前生效（completed）文件的 file_id，排序后用于计算知识库版本号。"""
+    statement = (
+        select(KnowledgeFile.file_id)
+        .where(KnowledgeFile.status == "completed")
+        .order_by(KnowledgeFile.file_id)
+    )
+    result = await db.execute(statement)
+    return list(result.scalars().all())

@@ -126,6 +126,21 @@ class PdfParseError(ValueError):
     """PDF 无法解析，或没有可提取的文字（例如扫描件，需要 OCR）。"""
 
 
+def check_pdf_readable(content: bytes) -> None:
+    """上传时的快速检查：只打开 PDF、读取页数，不解析版面。打不开或没有页面时抛出 PdfParseError。
+
+    完整解析放到后台任务里；这样损坏的文件仍能在上传接口里直接返回 400。
+    """
+    try:
+        with pdfplumber.open(io.BytesIO(content)) as pdf:
+            if not pdf.pages:
+                raise PdfParseError("PDF 文件无法解析")
+    except PdfParseError:
+        raise
+    except Exception as error:  # pdfminer 对损坏文件会抛出多种异常
+        raise PdfParseError("PDF 文件无法解析") from error
+
+
 def pdf_to_markdown(source: str | Path | bytes, title: str | None = None) -> str:
     """把一个 PDF 转成 Markdown：标题行，加每页一个 ``## Page N`` 段落。
 
