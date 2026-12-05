@@ -66,7 +66,7 @@ class FakeRagService:
         assert session_id == "test-user"
         assert trace_id == "agent-trace-001"
         assert use_history is True
-        return "课程成绩由作业和测验组成。", [{"filename": "course.md"}], None
+        return "课程成绩由作业和测验组成。", [{"filename": "course.md"}], None, {"model": "qwen-flash", "calls": 1, "input_tokens": 100, "output_tokens": 20}
 
 
 async def fake_get_db():
@@ -147,13 +147,15 @@ def test_chat_uses_request_question_and_session_id():
     assert response.json()["session_id"] == "test-user"
     assert response.json()["sources"] == [{"filename": "course.md"}]
     assert response.json()["trace_id"] == "agent-trace-001"
+    # RAG 内部模型调用的 token 随响应返回，Agent 用它统计一次请求的总用量。
+    assert response.json()["token_usage"]["input_tokens"] == 100
 
 
 def test_agent_can_disable_rag_history():
     class HistoryAwareFakeRagService(FakeRagService):
         def ask(self, question: str, session_id: str, trace_id: str, use_history: bool = True):
             assert use_history is False
-            return "无重复历史的答案", [{"filename": "course.md"}], None
+            return "无重复历史的答案", [{"filename": "course.md"}], None, None
 
     app.dependency_overrides[get_rag_service] = HistoryAwareFakeRagService
     response = TestClient(app).post(
@@ -214,7 +216,7 @@ def test_rag_service_reuses_retrieved_documents_for_answer_and_sources():
             return "课程成绩由作业和测验组成。"
 
     rag_service = object.__new__(RagService)
-    rag_service._retrieval_query = lambda question: "course assessment grading"
+    rag_service._retrieval_query = lambda question, callbacks=None: "course assessment grading"
     rag_service.vector_service = FakeVectorStoreService()
     rag_service.chain = FakeConversationChain()
     rag_service.rag_chain = FakeConversationChain()
@@ -240,7 +242,7 @@ def test_rag_service_reuses_retrieved_documents_for_answer_and_sources():
 
     rag_service.trace_logger = FakeTraceLogger()
 
-    answer, citations, low_relevance = rag_service.ask(
+    answer, citations, low_relevance, token_usage = rag_service.ask(
         question="课程怎么计分？",
         session_id="test-user",
         trace_id="trace-test",
@@ -249,6 +251,8 @@ def test_rag_service_reuses_retrieved_documents_for_answer_and_sources():
     assert answer == "课程成绩由作业和测验组成。"
     assert [citation["filename"] for citation in citations] == ["assessment.md"]
     assert low_relevance is None  # 测试替身的重排没有给出分数
+    # 测试替身不是真实模型，不会触发用量回调；结构仍然完整。
+    assert token_usage == {"model": settings.chat_model_name, "calls": 0, "input_tokens": 0, "output_tokens": 0}
 
 
 def test_rag_service_uses_stateless_chain_when_history_is_disabled():
@@ -279,14 +283,14 @@ def test_rag_service_uses_stateless_chain_when_history_is_disabled():
             return None
 
     rag_service = object.__new__(RagService)
-    rag_service._retrieval_query = lambda question: question
+    rag_service._retrieval_query = lambda question, callbacks=None: question
     rag_service.vector_service = FakeVectorStoreService()
     rag_service.rerank_service = FakeRerankService()
     rag_service.rag_chain = StatelessChain()
     rag_service.chain = ConversationChain()
     rag_service.trace_logger = FakeTraceLogger()
 
-    answer, sources, _low_relevance = rag_service.ask(
+    answer, sources, _low_relevance, _usage = rag_service.ask(
         question="课程怎么计分？",
         session_id="agent-session",
         trace_id="agent-trace",

@@ -28,7 +28,7 @@ def chat(
     """执行一次带历史记录的 RAG 问答，并以 Schema 形式返回答案。"""
     # 独立调用时由 RAG 创建；被 Agent 调用时沿用同一条调用链。
     trace_id = x_trace_id or str(uuid4())
-    answer, citations, low_relevance = rag_service.ask(
+    answer, citations, low_relevance, token_usage = rag_service.ask(
         question=request.question,
         session_id=request.session_id,
         trace_id=trace_id,
@@ -41,4 +41,5 @@ def chat(
         trace_id=trace_id,
         sources=[SourceReference(**citation) for citation in citations],
         low_relevance=low_relevance,
+        token_usage=token_usage,
     )

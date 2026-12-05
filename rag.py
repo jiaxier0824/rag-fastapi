@@ -27,7 +27,7 @@ from time import perf_counter
 
 from config.settings import settings
 from services.reranker import RerankService
-from services.observability import RequestTraceLogger
+from services.observability import RequestTraceLogger, TokenUsageCollector
 from stores.chat_history import get_history
 from stores.vector_store import VectorStoreService
 
@@ -171,6 +171,7 @@ class RagService:
         self,
         question: str,
         retrieval_query: str | None = None,
+        callbacks: list | None = None,
     ) -> RetrievalResult:
         """执行问答前的完整检索：改写 -> 混合召回 -> 相邻上下文恢复 -> 重排。
 
@@ -184,7 +185,7 @@ class RagService:
         )
         rewrite_started_at = perf_counter()
         if retrieval_query is None:
-            retrieval_query = self._retrieval_query(question)
+            retrieval_query = self._retrieval_query(question, callbacks=callbacks)
         rewrite_elapsed_ms = round((perf_counter() - rewrite_started_at) * 1000, 2)
         candidates, retrieval_timing = self.vector_service.search_with_trace(
             query=retrieval_query,
@@ -217,10 +218,12 @@ class RagService:
         session_id: str,
         trace_id: str,
         use_history: bool = True,
-    ) -> tuple[str, list[dict[str, object]], bool | None]:
-        """完成一次问答，返回答案、引用（文件名、页码、相关度、摘录）和是否低相关。"""
+    ) -> tuple[str, list[dict[str, object]], bool | None, dict[str, object]]:
+        """完成一次问答，返回答案、引用（文件名、页码、相关度、摘录）、是否低相关和 token 用量。"""
+        # 统计本次问答所有模型调用的 token（检索词翻译 + 答案生成），返回给调用方并写进日志。
+        usage = TokenUsageCollector()
         # 只检索一次：同一批 Document 同时用作模型上下文和前端来源。
-        retrieval = self.retrieve(question)
+        retrieval = self.retrieve(question, callbacks=[usage])
         retrieval_query = retrieval.retrieval_query
         candidates = retrieval.candidates
         documents = retrieval.documents
@@ -233,7 +236,8 @@ class RagService:
         session_config = {
             "configurable": {
                 "session_id": session_id
-            }
+            },
+            "callbacks": [usage],
         }
 
         generation_started_at = perf_counter()
@@ -266,6 +270,7 @@ class RagService:
                 "sources": source_filenames,
                 "low_relevance": _low_relevance(documents),
                 "final_chunks": _chunk_refs(documents),
+                "token_usage": usage.summary(settings.chat_model_name),
                 "timing_ms": {
                     **retrieval_timing,
                     "generation_ms": generation_elapsed_ms,
@@ -281,9 +286,9 @@ class RagService:
         )
 
         # 返回引用（含页码与分数）而非只有文件名；low_relevance 供前端提醒“资料可能不相关”。
-        return answer, _citations(documents), _low_relevance(documents)
+        return answer, _citations(documents), _low_relevance(documents), usage.summary(settings.chat_model_name)
 
-    def _retrieval_query(self, question: str) -> str:
+    def _retrieval_query(self, question: str, callbacks: list | None = None) -> str:
         """仅把中文问题翻译成英文检索词；生成答案仍使用原始问题。"""
         if re.search(r"[\u4e00-\u9fff]", question) is None:
             return question
@@ -298,7 +303,7 @@ class RagService:
                     "question or add facts. Output only the English query."
                 )),
                 HumanMessage(content=question),
-            ])
+            ], **({"config": {"callbacks": callbacks}} if callbacks else {}))
             translated = response.content.strip() if isinstance(response.content, str) else ""
             course_codes = re.findall(r"\b[A-Za-z]{3,4}\d{4}\b", question)
             if not translated:

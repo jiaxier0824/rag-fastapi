@@ -49,3 +49,7 @@ class ChatResponse(BaseModel):
         default=None,
         description="最高相关度低于阈值时为 true，提示资料可能不相关；未启用 rerank 时为空",
     )
+    token_usage: dict | None = Field(
+        default=None,
+        description="本次问答内部模型调用的 token（检索词翻译 + 答案生成）：model、calls、input_tokens、output_tokens",
+    )
