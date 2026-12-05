@@ -48,8 +48,21 @@ class FakeKnowledgeFileService:
             updated_at=datetime(2026, 8, 7, 10, 0, 0),
         )
 
-    async def upload_file(self, **_kwargs):
+    async def submit_upload(self, **kwargs):
+        if kwargs["content_bytes"] == b"duplicate":
+            return self.record, False
+        self.record.status = "processing"
         return self.record, True
+
+    async def process_upload(self, file_id):
+        self.processed = file_id
+        self.record.status = "completed"
+
+    async def get_file(self, db, file_id):
+        return self.record if file_id == self.record.file_id else None
+
+    async def knowledge_version(self, db):
+        return "abc123def4567890", 1
 
     async def list_files(self, **_kwargs):
         return [self.record], 1
@@ -99,8 +112,17 @@ def test_upload_list_and_delete_knowledge_file():
         "/api/knowledge/upload",
         files={"file": ("course.md", "# Course\ncontent", "text/markdown")},
     )
-    assert upload_response.status_code == 200
+    # 202：已接收，解析和入库在后台完成；用 file_id 轮询进度。
+    assert upload_response.status_code == 202
     assert upload_response.json()["filename"] == "course.md"
+    assert upload_response.json()["file_id"] == "file-test-001"
+    assert upload_response.json()["status"] == "processing"
+
+    # 按 file_id 查询处理状态；不存在的 file_id 返回 404。
+    status_response = client.get("/api/knowledge/files/file-test-001")
+    assert status_response.status_code == 200
+    assert status_response.json()["status"] == "completed"
+    assert client.get("/api/knowledge/files/missing").status_code == 404
 
     list_response = client.get("/api/knowledge/files?page=1&page_size=20")
     assert list_response.status_code == 200
@@ -110,6 +132,21 @@ def test_upload_list_and_delete_knowledge_file():
     delete_response = client.delete("/api/knowledge/files/file-test-001")
     assert delete_response.status_code == 200
     assert delete_response.json()["deleted_chunks"] == 1
+
+
+def test_duplicate_upload_returns_existing_record_without_background_task():
+    response = build_client().post(
+        "/api/knowledge/upload",
+        files={"file": ("course.md", b"duplicate", "text/markdown")},
+    )
+    assert response.status_code == 200
+    assert response.json()["message"] == "相同内容的文件已经存在，本次跳过"
+
+
+def test_knowledge_version_endpoint():
+    response = build_client().get("/api/knowledge/version")
+    assert response.status_code == 200
+    assert response.json() == {"version": "abc123def4567890", "file_count": 1}
 
 
 def test_upload_rejects_unsupported_file_type():

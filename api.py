@@ -5,6 +5,7 @@
 Router、Service、Store 等更专门的层。
 """
 
+import logging
 from contextlib import asynccontextmanager
 
 from pathlib import Path
@@ -14,6 +15,7 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
 from config.database import async_engine
+from dependencies import get_knowledge_file_service
 from routers.chat import router as chat_router
 from routers.knowledge import router as knowledge_router
 
@@ -24,11 +26,24 @@ async def lifespan(app: FastAPI):
 
     FastAPI 启动时会进入此函数，执行到 ``yield`` 前的代码；应用持续运行期间
     停在 ``yield`` 处；服务停止时继续执行 ``yield`` 后的清理代码。
+
+    启动时把上次进程退出时仍在后台处理的上传标记为失败（后台任务随进程一起丢失了）。
+    MySQL 暂时不可用时只记录警告，不影响问答接口启动。
     """
+    try:
+        recovered = await get_knowledge_file_service().recover_interrupted_uploads()
+        if recovered:
+            logger.warning("有 %s 个上传在上次退出时未处理完，已标记为失败", recovered)
+    except Exception:
+        logger.warning("启动时检查中断的上传失败（MySQL 可能不可用）", exc_info=True)
+
     yield
 
     # Uvicorn 停止时主动释放 SQLAlchemy 的连接池，避免连接残留。
     await async_engine.dispose()
+
+
+logger = logging.getLogger(__name__)
 
 
 app = FastAPI(
